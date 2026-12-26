@@ -1,18 +1,5 @@
 package web
 
-// action is a toolbar button.
-type action struct {
-	Label string
-	Icon  string
-}
-
-// placeholderScreen is a screen whose feature is not built yet.
-type placeholderScreen struct {
-	page    Page
-	empty   string
-	actions []action
-}
-
 // navItem is a sidebar entry; its children show while its section is active.
 type navItem struct {
 	Label    string
@@ -37,9 +24,8 @@ var navigation = []navItem{
 		{Label: "Profiles", Path: "settings/profiles"},
 		{Label: "General", Path: "settings/general"},
 	}},
-	{Label: "System", Icon: "system", Path: "system", Section: "system"},
-}
-
-var placeholders = []placeholderScreen{
-	{Page{Title: "System", Section: "system", Path: "system"}, "No system information yet.", []action{{"Refresh", "refresh"}}},
+	{Label: "System", Icon: "system", Path: "system/status", Section: "system", Children: []navItem{
+		{Label: "Status", Path: "system/status"},
+		{Label: "Logs", Path: "system/logs"},
+	}},
 }

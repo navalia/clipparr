@@ -34,6 +34,9 @@ func main() {
 func run() error {
 	// Files are made 664 and folders 775, as the rest of the library.
 	syscall.Umask(0o002)
+	// The latest lines are kept for the Logs page.
+	log := system.NewLog(slog.NewTextHandler(os.Stderr, nil), 500)
+	slog.SetDefault(slog.New(log))
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = defaultPort
@@ -56,7 +59,8 @@ func run() error {
 		return fmt.Errorf("open the account: %w", err)
 	}
 	videos := library.New(folders[0], folders[1], filepath.Join(folders[2], "cache"))
-	ytdlp, cookies := os.Getenv("YTDLP_PATH"), filepath.Join(folders[2], "cookies.txt")
+	tool := system.PrepareYtDlp(context.Background(), os.Getenv("YTDLP_PATH"), folders[2])
+	ytdlp, cookies := tool.Path(), filepath.Join(folders[2], "cookies.txt")
 	queue, err := download.Open(download.Options{
 		ConfigDir: folders[2], YtDlp: ytdlp, Cookies: cookies, Folder: videos.Folder, Imported: videos.Rescan,
 		Media: store.Media,
@@ -66,7 +70,10 @@ func run() error {
 	}
 	youtube := add.NewYouTube(ytdlp)
 	youtube.Cookies = cookies
-	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, store, login, check)
+	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, store, login, system.Options{
+		YtDlp: tool, Log: log, Problems: check,
+		Folders: []system.Folder{{Label: "Config", Path: folders[2]}, {Label: "Music Videos", Path: folders[0]}, {Label: "Concerts", Path: folders[1]}},
+	})
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}

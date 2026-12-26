@@ -14,19 +14,18 @@ import (
 )
 
 // newHandler joins every feature's routes under basePath.
-func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube, store *settings.Store, login *auth.Auth, warnings func() []string) (http.Handler, error) {
+func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube, store *settings.Store, login *auth.Auth, status system.Options) (http.Handler, error) {
 	shell, err := web.New(basePath)
 	if err != nil {
 		return nil, err
 	}
-	shell.Warn(warnings)
+	shell.Warn(status.Problems)
+	status.Hold = queue.Hold
 	videos.Guard(queue.Busy)
 	videos.Configure(store.Media)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", system.Health)
-	if err := shell.Register(mux); err != nil {
-		return nil, fmt.Errorf("register shell: %w", err)
-	}
+	shell.Register(mux)
 	if err := videos.Register(mux, shell); err != nil {
 		return nil, fmt.Errorf("register library: %w", err)
 	}
@@ -41,6 +40,9 @@ func newHandler(basePath string, videos *library.Library, queue *download.Queue,
 	}
 	if err := login.Register(mux, shell); err != nil {
 		return nil, fmt.Errorf("register auth: %w", err)
+	}
+	if err := system.Register(mux, shell, status); err != nil {
+		return nil, fmt.Errorf("register system: %w", err)
 	}
 	return shell.Mount(login.Protect(mux)), nil
 }

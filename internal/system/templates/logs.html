@@ -1,0 +1,30 @@
+{{define "toolbar"}}
+<a class="tool" href="?level={{.Data.Level}}">{{template "icon" "refresh"}}<span>Refresh</span></a>
+<span class="spacer"></span>
+<details class="menu">
+  <summary class="tool{{if ne .Data.Level "all"}} on{{end}}">{{template "icon" "filter"}}<span>Filter</span></summary>
+  <div class="menu-panel">
+    <a href="?level=all"{{if eq .Data.Level "all"}} aria-current="true"{{end}}>All</a>
+    <a href="?level=warn"{{if eq .Data.Level "warn"}} aria-current="true"{{end}}>Warnings</a>
+    <a href="?level=error"{{if eq .Data.Level "error"}} aria-current="true"{{end}}>Errors</a>
+  </div>
+</details>
+{{end}}
+
+{{define "content"}}
+<h1>Logs</h1>
+{{if not .Data.Entries}}<p class="empty">Nothing to show.</p>{{else}}
+<table class="logs">
+  <thead><tr><th class="col-time">Time</th><th class="col-level">Level</th><th>Message</th></tr></thead>
+  <tbody>
+    {{range .Data.Entries}}
+    <tr>
+      <td>{{.Time.Format "2 Jan 15:04:05"}}</td>
+      <td class="level-{{.Level}}">{{.Level}}</td>
+      <td class="path">{{.Text}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}
+{{end}}

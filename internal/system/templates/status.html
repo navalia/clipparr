@@ -1,0 +1,54 @@
+{{define "toolbar"}}
+<a class="tool" href="{{.Base}}system/status">{{template "icon" "refresh"}}<span>Refresh</span></a>
+{{end}}
+
+{{define "content"}}
+<section class="group">
+  <h2>Health</h2>
+  {{range .Data.Health}}<p class="alert" role="alert">{{.}}</p>{{else}}<p class="muted">No issues with your configuration.</p>{{end}}
+</section>
+
+<section class="group">
+  <h2>yt-dlp</h2>
+  <div id="ytdlp" hx-get="{{.Base}}system/ytdlp" hx-trigger="load" hx-swap="outerHTML"></div>
+</section>
+
+<section class="group">
+  <h2>Disk Space</h2>
+  <table class="disks">
+    <thead><tr><th>Location</th><th>Free</th><th>Total</th><th class="col-usage">Used</th><th>Permissions</th></tr></thead>
+    <tbody>
+      {{range .Data.Disks}}
+      <tr>
+        <td><strong>{{.Label}}</strong><div class="path">{{.Path}}</div></td>
+        <td>{{if .Total}}{{gib .Free}}{{else}}–{{end}}</td>
+        <td>{{if .Total}}{{gib .Total}}{{else}}–{{end}}</td>
+        <td><progress max="100" value="{{.Used}}" aria-label="Disk used by {{.Label}}"></progress></td>
+        <td class="path">{{.Permissions}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+
+<section class="group">
+  <h2>About</h2>
+  <dl class="about">{{range .Data.About}}<dt>{{.Name}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+</section>
+{{end}}
+
+{{define "ytdlp-block"}}
+<div id="ytdlp">
+    {{$base := .Base}}{{with .Data}}
+    <p>Version <strong>{{.Version}}</strong></p>
+    {{with .Last}}{{if .Message}}<p class="{{if .Failed}}bad{{else}}good{{end}}">{{.At.Format "2 Jan 15:04"}} — {{.Message}}</p>{{end}}{{end}}
+    {{with .Message}}<p class="alert" role="alert">{{.}}</p>{{end}}
+    {{if .Updatable}}
+    <button type="button" class="button primary" hx-post="{{$base}}system/ytdlp/update" hx-target="#ytdlp" hx-swap="outerHTML"
+            hx-disabled-elt="this"><span class="spinner"></span> Update yt-dlp</button>
+    {{end}}
+    {{end}}
+  </div>
+{{end}}
+
+{{define "ytdlp"}}{{template "ytdlp-block" .}}{{end}}

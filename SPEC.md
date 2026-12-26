@@ -276,7 +276,7 @@ The Add dialog lists the resolutions the video really has, 4K included, each onc
 
 ### Keeping yt-dlp current
 
-YouTube changes often, and an old yt-dlp simply stops working. Copy the bundled binary to `{CONFIG_DIR}/bin/yt-dlp` on first start, run that copy, and offer an **Update yt-dlp** button on the System page that runs `yt-dlp -U`. Show the current version there. If the copy fails to start, fall back to the bundled one.
+YouTube changes often, and an old yt-dlp simply stops working. Copy the bundled binary to `{CONFIG_DIR}/bin/yt-dlp` on first start, or when the bundled one is newer than the copy, run that copy, and offer an **Update yt-dlp** button on the System page that runs `yt-dlp -U`. Show the current version there. If the copy fails to start, fall back to the bundled one.
 
 ### Errors to recognize
 

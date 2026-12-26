@@ -134,22 +134,12 @@ func (t *Template) Fragment(w http.ResponseWriter, name string, data any) {
 	}
 }
 
-// Register adds the static files, the start redirect and the screens not built yet.
-func (s *Shell) Register(mux *http.ServeMux) error {
-	placeholder, err := s.Template(nil, files, "templates/placeholder.html")
-	if err != nil {
-		return err
-	}
+// Register adds the static files and the start redirect.
+func (s *Shell) Register(mux *http.ServeMux) {
 	mux.Handle("GET /static/", http.FileServerFS(files))
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, s.base+"library/videos", http.StatusFound)
 	})
-	for _, screen := range placeholders {
-		mux.HandleFunc("GET /"+screen.page.Path, func(w http.ResponseWriter, _ *http.Request) {
-			placeholder.Render(w, screen.page, screen)
-		})
-	}
-	return nil
 }
 
 // Mount serves routes under the base path and rejects cross-origin changes.
@@ -168,7 +158,3 @@ func Sentence(err error) string {
 	text := err.Error()
 	return strings.ToUpper(text[:1]) + text[1:] + "."
 }
-
-// Placeholder fields are read by the template.
-func (p placeholderScreen) Empty() string     { return p.empty }
-func (p placeholderScreen) Actions() []action { return p.actions }

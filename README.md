@@ -31,6 +31,11 @@ The image is built on the host (x86-64) and is not in any registry.
 
 To update, build again and update the stack, with **Re-pull image** off.
 
+## Updating yt-dlp
+
+**System → Status → Update yt-dlp**. The app runs its own copy in the config folder, so the
+update survives a rebuild; a newer yt-dlp in a rebuilt image replaces it.
+
 ## Cookies
 
 If YouTube asks to confirm you are not a bot, save a `cookies.txt` (Netscape format)

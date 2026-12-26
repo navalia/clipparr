@@ -438,3 +438,25 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
   .job-table .cell-actions { margin-left: auto; }
   .job-thumb { width: 80px; }
 }
+
+/* System */
+.group > p { margin-bottom: 8px; }
+.button .spinner { display: none; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-color: rgb(255 255 255 / 35%); border-top-color: var(--text); }
+.button.htmx-request .spinner { display: inline-block; }
+#ytdlp p { margin-bottom: 10px; }
+.disks .col-usage { width: 25%; }
+.about { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; }
+.about dt { font-weight: 700; }
+.logs { table-layout: fixed; }
+.logs .col-time { width: 140px; }
+.logs .col-level { width: 80px; }
+.logs td { overflow-wrap: anywhere; }
+.level-WARN { color: var(--warning); }
+.level-ERROR { color: var(--danger); }
+
+@media (max-width: 700px) {
+  .disks, .disks tbody, .disks tr, .disks td { display: block; }
+  .disks thead { display: none; }
+  .logs .col-time { width: 80px; }
+  .logs .col-level { width: 60px; }
+}

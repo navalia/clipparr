@@ -45,6 +45,7 @@ type Queue struct {
 	mutex     sync.Mutex
 	jobs      []Job // Oldest first.
 	running   string
+	held      bool // Nothing starts while yt-dlp is being updated.
 	stop      context.CancelFunc
 	listeners map[chan struct{}]bool
 }
@@ -133,7 +134,7 @@ func (q *Queue) next(ctx context.Context) (Job, context.Context, bool) {
 	q.mutex.Lock()
 	defer q.mutex.Unlock()
 	index := slices.IndexFunc(q.jobs, func(job Job) bool { return job.Status == Queued })
-	if index < 0 {
+	if index < 0 || q.held {
 		return Job{}, nil, false
 	}
 	job := &q.jobs[index]
@@ -341,6 +342,24 @@ func (q *Queue) Busy(kind library.Kind, dir string) bool {
 		}
 	}
 	return false
+}
+
+// Hold keeps queued downloads waiting until release is called.
+//
+// It fails while a download runs or the queue is already held.
+func (q *Queue) Hold() (release func(), ok bool) {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+	if q.running != "" || q.held {
+		return nil, false
+	}
+	q.held = true
+	return func() {
+		q.mutex.Lock()
+		q.held = false
+		q.mutex.Unlock()
+		q.signal()
+	}, true
 }
 
 // Subscribe returns a channel that receives after changes, and a function to stop.

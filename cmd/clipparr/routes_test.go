@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +14,7 @@ import (
 	"clipparr/internal/download"
 	"clipparr/internal/library"
 	"clipparr/internal/settings"
+	"clipparr/internal/system"
 )
 
 func testHandler(t *testing.T, base string) (http.Handler, error) {
@@ -29,7 +32,10 @@ func testHandler(t *testing.T, base string) (http.Handler, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), store, login, nil)
+	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), store, login, system.Options{
+		YtDlp: system.PrepareYtDlp(context.Background(), "true", t.TempDir()), Log: system.NewLog(slog.DiscardHandler, 1),
+		Folders: []system.Folder{{Label: "Config", Path: t.TempDir()}},
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -74,6 +80,9 @@ func TestRoutes(t *testing.T) {
 		{"history", "", "GET", "/activity/history?page=9", http.StatusOK, "No history yet."},
 		{"settings redirect", "", "GET", "/settings", http.StatusSeeOther, ""},
 		{"media management", "", "GET", "/settings/media", http.StatusOK, "Example: Linkin Park/Linkin Park - Numb.mp4"},
+		{"status", "", "GET", "/system/status", http.StatusOK, "Disk Space"},
+		{"yt-dlp block", "", "GET", "/system/ytdlp", http.StatusOK, "Version"},
+		{"logs", "", "GET", "/system/logs?level=error", http.StatusOK, "Nothing to show."},
 		{"profiles", "", "GET", "/settings/profiles", http.StatusOK, "Default Profile"},
 		{"general", "", "GET", "/settings/general", http.StatusOK, "Authentication Required"},
 		{"unknown page", "", "GET", "/nope", http.StatusNotFound, ""},
