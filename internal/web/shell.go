@@ -32,6 +32,8 @@ type Shell struct {
 	layout *template.Template
 	// version changes with the script and style, so browsers never keep old copies.
 	version string
+	// warnings are shown on top of every page.
+	warnings func() []string
 }
 
 // Template is one feature's "toolbar" and "content" inside the layout.
@@ -41,11 +43,12 @@ type Template struct {
 }
 
 type view struct {
-	Base    string
-	Version string
-	Nav     []navItem
-	Page    Page
-	Data    any
+	Base     string
+	Version  string
+	Nav      []navItem
+	Page     Page
+	Warnings []string
+	Data     any
 }
 
 // New returns a Shell served under basePath; empty means "/".
@@ -82,6 +85,11 @@ func (s *Shell) Base() string {
 	return s.base
 }
 
+// Warn shows what check returns on every page, asked again each time.
+func (s *Shell) Warn(check func() []string) {
+	s.warnings = check
+}
+
 // Template parses a feature's templates on top of the layout.
 func (s *Shell) Template(functions template.FuncMap, source fs.FS, patterns ...string) (*Template, error) {
 	set, err := s.layout.Clone()
@@ -97,7 +105,11 @@ func (s *Shell) Template(functions template.FuncMap, source fs.FS, patterns ...s
 // Render writes the page, buffered so that a template failure never sends half of it.
 func (t *Template) Render(w http.ResponseWriter, page Page, data any) {
 	var body bytes.Buffer
-	if err := t.set.ExecuteTemplate(&body, "layout.html", view{t.shell.base, t.shell.version, navigation, page, data}); err != nil {
+	shown := view{Base: t.shell.base, Version: t.shell.version, Nav: navigation, Page: page, Data: data}
+	if t.shell.warnings != nil {
+		shown.Warnings = t.shell.warnings()
+	}
+	if err := t.set.ExecuteTemplate(&body, "layout.html", shown); err != nil {
 		slog.Error("render page", "page", page.Path, "error", err)
 		http.Error(w, "Could not render "+page.Title+"; see the server log.", http.StatusInternalServerError)
 		return

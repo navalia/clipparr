@@ -52,7 +52,7 @@ type Queue struct {
 
 // Open loads the job list and puts jobs cut off by a restart back in the queue.
 //
-// It returns an error when jobs.json cannot be read or written.
+// It returns an error when jobs.json cannot be read.
 func Open(options Options) (*Queue, error) {
 	if options.YtDlp == "" {
 		options.YtDlp = "yt-dlp"
@@ -74,7 +74,8 @@ func Open(options Options) (*Queue, error) {
 	q.jobs = jobs
 	q.recover()
 	if err := saveJobs(q.file(), q.jobs); err != nil {
-		return nil, err
+		// The app still starts, to show which folder to fix; every later change reports it too.
+		slog.Error("save the job list", "error", err)
 	}
 	return q, nil
 }

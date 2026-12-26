@@ -13,11 +13,12 @@ import (
 )
 
 // newHandler joins every feature's routes under basePath.
-func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube, login *auth.Auth) (http.Handler, error) {
+func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube, login *auth.Auth, warnings func() []string) (http.Handler, error) {
 	shell, err := web.New(basePath)
 	if err != nil {
 		return nil, err
 	}
+	shell.Warn(warnings)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", system.Health)
 	if err := shell.Register(mux); err != nil {

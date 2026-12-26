@@ -314,7 +314,8 @@ pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px;
 .logout { margin-right: 20px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
 .logout:hover { color: var(--accent); }
 
-.bare { display: flex; justify-content: center; padding: 10vh 16px; }
+.bare { display: flex; flex-direction: column; align-items: center; padding: 10vh 16px; }
+.bare .alert { max-width: 640px; overflow-wrap: anywhere; }
 .card { display: flex; flex-direction: column; gap: 14px; width: min(360px, 100%); padding: 30px; border-radius: 4px; background: var(--bg-elevated); }
 .card .logo { justify-content: center; width: auto; padding: 0; }
 .card h1 { margin: 0; text-align: center; font-size: 18px; }

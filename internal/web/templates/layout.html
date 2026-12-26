@@ -12,7 +12,10 @@
 </head>
 {{if .Page.Bare}}
 <body>
-  <main class="bare">{{block "content" .}}{{end}}</main>
+  <main class="bare">
+    {{template "warnings" .}}
+    {{block "content" .}}{{end}}
+  </main>
 </body>
 {{else}}
 <body hx-ext="sse" sse-connect="{{.Base}}events">
@@ -46,8 +49,12 @@
 
   <main class="content">
     <div class="toolbar">{{block "toolbar" .}}{{end}}</div>
-    <div class="page">{{block "content" .}}{{end}}</div>
+    <div class="page">
+      {{template "warnings" .}}
+      {{block "content" .}}{{end}}
+    </div>
   </main>
 </body>
 {{end}}
 </html>
+{{define "warnings"}}{{range .Warnings}}<p class="alert" role="alert">{{.}}</p>{{end}}{{end}}

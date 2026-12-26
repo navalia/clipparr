@@ -1,0 +1,24 @@
+services:
+  clipparr:
+    image: clipparr:latest # built on the host, see README.md
+    container_name: clipparr
+    restart: unless-stopped
+    init: true # reaps the processes yt-dlp leaves behind
+    user: "1000:1000" # owner of the existing library files
+    environment:
+      TZ: Etc/UTC
+      PORT: "7979"
+    networks:
+      - proxy
+    ports:
+      - "7979:7979"
+    volumes:
+      - /srv/appdata/clipparr/config:/config
+      # Trial folders. Replace with /srv/media/music/{videos,concerts} once it works.
+      - /srv/media/music-trial/videos:/library/videos
+      - /srv/media/music-trial/concerts:/library/concerts
+
+networks:
+  proxy:
+    name: proxy
+    external: true

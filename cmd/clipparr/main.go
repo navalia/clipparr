@@ -18,6 +18,7 @@ import (
 	"clipparr/internal/auth"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
+	"clipparr/internal/system"
 )
 
 const defaultPort = "7979"
@@ -40,6 +41,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	// The app starts anyway: the pages say what to fix.
+	check := system.Folders(folders[2], folders[0], folders[1])
+	for _, problem := range check() {
+		slog.Error("folder", "problem", problem)
+	}
 	login, err := auth.Open(folders[2])
 	if err != nil {
 		return fmt.Errorf("open the account: %w", err)
@@ -54,7 +60,7 @@ func run() error {
 	}
 	youtube := add.NewYouTube(ytdlp)
 	youtube.Cookies = cookies
-	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, login)
+	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, login, check)
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}

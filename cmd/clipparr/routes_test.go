@@ -24,7 +24,7 @@ func testHandler(t *testing.T, base string) (http.Handler, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), login)
+	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), login, nil)
 	if err != nil {
 		return nil, err
 	}
