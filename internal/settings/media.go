@@ -67,7 +67,7 @@ var (
 
 // DefaultNaming matches the files already in the library.
 func DefaultNaming() Naming {
-	return Naming{ReplaceIllegal: true, Colon: "lookalike", Format: "{Artist} - {Title}"}
+	return Naming{ReplaceIllegal: true, Colon: "lookalike", Format: "{Artist} ~ {Title}"}
 }
 
 // DefaultMedia is how the app behaves until something is changed.

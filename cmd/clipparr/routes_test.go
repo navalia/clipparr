@@ -79,7 +79,7 @@ func TestRoutes(t *testing.T) {
 		{"queue", "", "GET", "/activity/queue", http.StatusOK, "The queue is empty."},
 		{"history", "", "GET", "/activity/history?page=9", http.StatusOK, "No history yet."},
 		{"settings redirect", "", "GET", "/settings", http.StatusSeeOther, ""},
-		{"media management", "", "GET", "/settings/media", http.StatusOK, "Example: Linkin Park/Linkin Park - Numb.mp4"},
+		{"media management", "", "GET", "/settings/media", http.StatusOK, "Example: Linkin Park/Linkin Park ~ Numb.mp4"},
 		{"status", "", "GET", "/system/status", http.StatusOK, "Disk Space"},
 		{"yt-dlp block", "", "GET", "/system/ytdlp", http.StatusOK, "Version"},
 		{"logs", "", "GET", "/system/logs?level=error", http.StatusOK, "Nothing to show."},

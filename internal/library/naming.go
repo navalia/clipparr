@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	separator    = " - "
 	maxNameBytes = 255
 )
 
@@ -86,12 +85,20 @@ func Fold(text string) string {
 	return strings.ToLower(folded)
 }
 
-// titleFromName returns what follows the first " - " of a file name without extension.
+// titleFromName returns what follows the artist in a file name without extension.
+//
+// The artist ends at the first " ~ ", or at the first " - " in files named the older way.
 func titleFromName(name string) string {
-	if _, title, found := strings.Cut(name, separator); found {
-		return title
+	cut := -1
+	for _, separator := range []string{" ~ ", " - "} {
+		if at := strings.Index(name, separator); at >= 0 && (cut < 0 || at < cut) {
+			cut = at
+		}
 	}
-	return name
+	if cut < 0 {
+		return name
+	}
+	return name[cut+len(" ~ "):]
 }
 
 func truncate(text string, limit int) string {

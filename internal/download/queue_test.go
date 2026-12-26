@@ -110,7 +110,7 @@ func TestDownloadAndImport(t *testing.T) {
 		t.Fatalf("job: %+v", job)
 	}
 	<-imported
-	if got := files(t, f.videos); len(got) != 1 || got[0] != "Artist/Artist - Song.mp4" {
+	if got := files(t, f.videos); len(got) != 1 || got[0] != "Artist/Artist ~ Song.mp4" {
 		t.Errorf("library holds %v", got)
 	}
 	if left := files(t, filepath.Join(f.config, "work")); left != nil {
@@ -134,7 +134,7 @@ func TestExistingTargetIsNeverOverwritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The file appears after the job was accepted.
-	target := filepath.Join(f.videos, "Artist", "Artist - Song.mp4")
+	target := filepath.Join(f.videos, "Artist", "Artist ~ Song.mp4")
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -99,11 +99,12 @@ At the time of writing there are 23 music videos and 10 concerts. Formats are mp
 ### Naming rule
 
 ```
-videos/{Artist}/{Artist} - {Title}.{ext}
-concerts/{Artist}/{Artist} - {Event}.{ext}
+videos/{Artist}/{Artist} ~ {Title}.{ext}
+concerts/{Artist}/{Artist} ~ {Event}.{ext}
 ```
 
-- Split a file name on the **first** `" - "` only. `Lenora - LENOLIVE - Arena 2008` is artist `Lenora`, title `LENOLIVE - Arena 2008`.
+- Split a file name on the **first** `" ~ "` only, or on `" - "` in files named the older way. `Lenora - LENOLIVE - Arena 2008` is artist `Lenora`, title `LENOLIVE - Arena 2008`.
+- New files use `~`: Jellyfin reads files that start with the folder name and `-` as versions of one video.
 - When reading the library, the folder name is the authority for the artist.
 - The existing files use yt-dlp's full-width replacements for forbidden characters. Do the same, so new names match old ones:
 

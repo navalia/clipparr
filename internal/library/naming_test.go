@@ -30,7 +30,7 @@ func TestSanitise(t *testing.T) {
 
 func TestRelativePath(t *testing.T) {
 	got, err := RelativePath(settings.DefaultNaming(), "Linkin Park", "Numb / Encore", 0, "mp4")
-	if want := "Linkin Park/Linkin Park - Numb ⧸ Encore.mp4"; err != nil || got != want {
+	if want := "Linkin Park/Linkin Park ~ Numb ⧸ Encore.mp4"; err != nil || got != want {
 		t.Errorf("RelativePath = %q, %v; want %q", got, err, want)
 	}
 
@@ -58,6 +58,8 @@ func TestTitleFromName(t *testing.T) {
 	cases := map[string]string{
 		"Lenora - LENOLIVE - Arena 2008": "LENOLIVE - Arena 2008",
 		"no separator":                       "no separator",
+		"AC⧸DC ~ Live - Paris":               "Live - Paris",
+		"Artist - Old ~ Name":                "Old ~ Name",
 	}
 	for input, want := range cases {
 		if got := titleFromName(input); got != want {

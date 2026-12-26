@@ -102,7 +102,7 @@ func TestDetailsFailures(t *testing.T) {
 
 func TestDialog(t *testing.T) {
 	videos := t.TempDir()
-	existing := filepath.Join(videos, "Linkin Park", "Linkin Park - Numb.mp4")
+	existing := filepath.Join(videos, "Linkin Park", "Linkin Park ~ Numb.mp4")
 	if err := os.MkdirAll(filepath.Dir(existing), 0o755); err != nil {
 		t.Fatal(err)
 	}
