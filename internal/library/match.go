@@ -65,6 +65,9 @@ func (s Snapshot) Artists() []string {
 	for _, item := range s.Items {
 		names = append(names, item.Artist)
 	}
+	for _, folder := range s.Folders {
+		names = append(names, folder.Name)
+	}
 	slices.Sort(names)
 	return slices.Compact(names)
 }

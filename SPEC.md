@@ -377,7 +377,7 @@ Layout and style must be identical to Radarr and Sonarr, with our own accent col
 
 ### Pages
 
-- **Library:** poster grid grouped by artist, with a table view as an option. Filter by name, sort by name, date or size. An artist page lists its files with resolution, codec, size and duration.
+- **Library:** poster grid grouped by artist, with a table view as an option. Filter by name, sort by name, date or size. An artist page lists its files with resolution, codec, size and duration. Each file opens a media info dialog, which can delete it. The page can delete the artist folder with everything inside. Both deletions are permanent. A folder without videos stays listed.
 - **Add New:** the link box and the interactive search, with the results table.
 - **Queue:** progress, speed, time left, cancel, retry.
 - **History:** result, date, target path, and the full error when a job failed.
@@ -531,7 +531,7 @@ After each completed download, ask Jellyfin to scan with `POST /Library/Refresh`
 
 ## 15. Rules that must not be broken
 
-1. Never overwrite, rename, move or delete an existing library file.
+1. Never overwrite, rename or move an existing library file. Delete one, or an artist folder, only when the user asks for it and confirms.
 2. Never write a partial file with a video extension inside the library.
 3. Never mount or touch `albums/`.
 4. Never pass user input through a shell.

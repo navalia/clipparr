@@ -46,7 +46,8 @@ type artist struct {
 }
 
 // artistsOf groups items by artist, keeping artists whose name or any title matches.
-func artistsOf(items []Item, q query) []artist {
+// A folder without videos is an artist too, so that it can still be deleted.
+func artistsOf(items []Item, folders []ArtistFolder, q query) []artist {
 	needle := Fold(q.Filter)
 	byName := map[string]*artist{}
 	matches := map[string]bool{}
@@ -63,6 +64,12 @@ func artistsOf(items []Item, q query) []artist {
 		}
 		if strings.Contains(Fold(item.Artist), needle) || strings.Contains(Fold(item.Title), needle) {
 			matches[item.Artist] = true
+		}
+	}
+	for _, folder := range folders {
+		if _, ok := byName[folder.Name]; !ok {
+			byName[folder.Name] = &artist{Name: folder.Name}
+			matches[folder.Name] = strings.Contains(Fold(folder.Name), needle)
 		}
 	}
 	var artists []artist

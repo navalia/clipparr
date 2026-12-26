@@ -18,6 +18,11 @@ type Library struct {
 
 	mutex    sync.RWMutex
 	snapshot Snapshot
+	// gone are deletions a running scan may not know of.
+	gone map[removal]bool
+
+	// busy is set once, before requests are served.
+	busy func(kind Kind, dir string) bool
 }
 
 // New returns a Library over the two root folders, caching images in cache.
@@ -65,8 +70,8 @@ func (l *Library) Snapshot() Snapshot {
 // scan publishes the file list first, then adds media details and images one item at a time.
 func (l *Library) scan(ctx context.Context) {
 	previous := l.Snapshot()
-	items, problems := l.listAll(previous)
-	l.publish(Snapshot{Items: items, Problems: problems, Scanning: true})
+	items, folders, problems := l.listAll(previous)
+	l.publish(Snapshot{Items: items, Folders: folders, Problems: problems, Scanning: true})
 
 	framed := map[string]bool{}
 	for index := range items {
@@ -84,7 +89,7 @@ func (l *Library) scan(ctx context.Context) {
 			item.Media = media
 			items = slices.Clone(items)
 			items[index] = item
-			l.publish(Snapshot{Items: items, Problems: problems, Scanning: true})
+			l.publish(Snapshot{Items: items, Folders: folders, Problems: problems, Scanning: true})
 		}
 		// One image per artist and kind: the card shows the first file.
 		if key := string(item.Kind) + "/" + item.Artist; !framed[key] {
@@ -95,20 +100,21 @@ func (l *Library) scan(ctx context.Context) {
 			framed[key] = true
 		}
 	}
-	l.publish(Snapshot{Items: items, Problems: maps.Clone(problems)})
+	l.publish(Snapshot{Items: items, Folders: folders, Problems: maps.Clone(problems)})
 }
 
 // listAll lists both roots. A root that fails or turns up empty keeps its previous items.
-func (l *Library) listAll(previous Snapshot) ([]Item, map[Kind]string) {
+func (l *Library) listAll(previous Snapshot) ([]Item, []ArtistFolder, map[Kind]string) {
 	known := map[Kind]map[string]Item{Video: {}, Concert: {}}
 	for _, item := range previous.Items {
 		known[item.Kind][item.Path] = item
 	}
 	var items []Item
+	var folders []ArtistFolder
 	problems := map[Kind]string{}
 	for _, kind := range kinds {
 		folder := l.folders[kind]
-		found, err := list(kind, folder)
+		found, listed, err := list(kind, folder)
 		switch {
 		case err != nil:
 			slog.Error("scan library", "kind", kind, "error", err)
@@ -119,8 +125,14 @@ func (l *Library) listAll(previous Snapshot) ([]Item, map[Kind]string) {
 		if len(found) == 0 && len(known[kind]) > 0 {
 			problems[kind] += " Showing the previous list."
 			items = append(items, previous.ItemsOf(kind)...)
+			for _, old := range previous.Folders {
+				if old.Kind == kind {
+					folders = append(folders, old)
+				}
+			}
 			continue
 		}
+		folders = append(folders, listed...)
 		for _, item := range found {
 			if old, ok := known[kind][item.Path]; ok && old.Size == item.Size && old.ModTime.Equal(item.ModTime) {
 				item.Media = old.Media
@@ -128,11 +140,11 @@ func (l *Library) listAll(previous Snapshot) ([]Item, map[Kind]string) {
 			items = append(items, item)
 		}
 	}
-	return items, problems
+	return items, folders, problems
 }
 
 func (l *Library) publish(snapshot Snapshot) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	l.snapshot = snapshot
+	l.snapshot = l.withoutGone(snapshot)
 }

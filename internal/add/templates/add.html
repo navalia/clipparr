@@ -10,11 +10,11 @@
 </form>
 {{with .Data.Message}}<p class="alert" role="alert">{{.}}</p>{{end}}
 {{if .Data.Resolve}}
-<div hx-get="{{.Base}}add/resolve?q={{.Data.Query}}" hx-trigger="load" hx-swap="outerHTML">
+<div hx-get="{{.Base}}add/resolve?q={{urlquery .Data.Query}}" hx-trigger="load" hx-swap="outerHTML">
   <p class="notice" role="status">Reading the video details…</p>
 </div>
 {{else if .Data.Search}}
-<div hx-get="{{.Base}}add/search?q={{.Data.Query}}&kind={{.Data.Kind}}" hx-trigger="load" hx-swap="outerHTML">
+<div hx-get="{{.Base}}add/search?q={{urlquery .Data.Query}}&kind={{.Data.Kind}}" hx-trigger="load" hx-swap="outerHTML">
   <p class="notice" role="status">Searching YouTube…</p>
 </div>
 {{else if not .Data.Query}}

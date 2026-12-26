@@ -16,18 +16,19 @@ var videoExtensions = map[string]bool{".mp4": true, ".mkv": true, ".webm": true}
 // list reads {Artist}/{file} under a root folder. It only ever reads.
 //
 // Symlinks that leave the root are skipped. It returns an error when the root cannot be read.
-func list(kind Kind, folder string) ([]Item, error) {
+func list(kind Kind, folder string) ([]Item, []ArtistFolder, error) {
 	root, err := os.OpenRoot(folder)
 	if err != nil {
-		return nil, fmt.Errorf("open library folder: %w", err)
+		return nil, nil, fmt.Errorf("open library folder: %w", err)
 	}
 	defer root.Close()
 
 	artists, err := fs.ReadDir(root.FS(), ".")
 	if err != nil {
-		return nil, fmt.Errorf("read library folder %s: %w", folder, err)
+		return nil, nil, fmt.Errorf("read library folder %s: %w", folder, err)
 	}
 	var items []Item
+	var folders []ArtistFolder
 	for _, artist := range artists {
 		if hidden(artist.Name()) {
 			continue
@@ -38,6 +39,7 @@ func list(kind Kind, folder string) ([]Item, error) {
 			}
 			continue
 		}
+		folders = append(folders, ArtistFolder{Kind: kind, Name: norm.NFC.String(artist.Name()), Dir: artist.Name()})
 		files, err := fs.ReadDir(root.FS(), artist.Name())
 		if err != nil {
 			slog.Warn("skip artist folder", "folder", folder, "name", artist.Name(), "error", err)
@@ -65,7 +67,7 @@ func list(kind Kind, folder string) ([]Item, error) {
 			})
 		}
 	}
-	return items, nil
+	return items, folders, nil
 }
 
 func hidden(name string) bool {

@@ -52,6 +52,21 @@ type detail struct {
 	Scanning bool
 }
 
+type infoDialog struct {
+	Section section
+	Path    string
+	Title   string
+	Groups  []InfoGroup
+	Error   string
+}
+
+type artistDialog struct {
+	Section section
+	Name    string
+	Entries []string
+	Error   string
+}
+
 // Register adds the library's pages, images and rescan action to mux.
 //
 // It returns an error when a template does not parse.
@@ -71,7 +86,7 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 	if err != nil {
 		return err
 	}
-	files, err := shell.Template(functions, templates, "templates/artist.html")
+	files, err := shell.Template(functions, templates, "templates/artist.html", "templates/dialogs.html")
 	if err != nil {
 		return err
 	}
@@ -84,13 +99,15 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 		})
 		mux.HandleFunc("GET "+base+"/artist/{artist}", func(w http.ResponseWriter, r *http.Request) {
 			snapshot := l.Snapshot()
-			items := itemsBy(snapshot.ItemsOf(current.Kind), r.PathValue("artist"))
-			if len(items) == 0 {
+			name := r.PathValue("artist")
+			items := itemsBy(snapshot.ItemsOf(current.Kind), name)
+			if len(items) == 0 && len(l.artistDirs(current.Kind, name)) == 0 {
 				http.NotFound(w, r)
 				return
 			}
-			files.Render(w, page, detail{current, items[0].Artist, items, snapshot.Scanning})
+			files.Render(w, page, detail{current, name, items, snapshot.Scanning})
 		})
+		l.registerDialogs(mux, shell, files, current)
 		mux.HandleFunc("GET "+base+"/poster/{artist}", func(w http.ResponseWriter, r *http.Request) {
 			l.servePoster(w, r, current.Kind)
 		})
@@ -118,7 +135,7 @@ func (l *Library) listing(current section, q query) listing {
 	return listing{
 		Section:  current,
 		Query:    q,
-		Artists:  artistsOf(snapshot.ItemsOf(current.Kind), q),
+		Artists:  artistsOf(snapshot.ItemsOf(current.Kind), foldersOf(snapshot.Folders, current.Kind), q),
 		Views:    choices("view", q.View, "grid", "Posters", "table", "Table"),
 		Sorts:    choices("sort", q.Sort, "name", "Name", "date", "Date", "size", "Size"),
 		Problem:  snapshot.Problems[current.Kind],
@@ -132,31 +149,106 @@ func itemsBy(items []Item, name string) []Item {
 	return found
 }
 
+// registerDialogs adds the media details and the two deletions of a section.
+func (l *Library) registerDialogs(mux *http.ServeMux, shell *web.Shell, view *web.Template, current section) {
+	base := "/library/" + current.Slug
+	// The browser is sent on once something is gone: the page behind is out of date.
+	leave := func(w http.ResponseWriter, path string) {
+		w.Header().Set("HX-Redirect", shell.Base()+"library/"+current.Slug+path)
+		w.WriteHeader(http.StatusNoContent)
+	}
+	mux.HandleFunc("GET "+base+"/info", func(w http.ResponseWriter, r *http.Request) {
+		view.Fragment(w, "info", l.info(r, current))
+	})
+	mux.HandleFunc("GET "+base+"/info/confirm", func(w http.ResponseWriter, r *http.Request) {
+		view.Fragment(w, "confirm-file", l.info(r, current))
+	})
+	mux.HandleFunc("POST "+base+"/delete", func(w http.ResponseWriter, r *http.Request) {
+		item, _ := l.item(current.Kind, r.PostFormValue("path"))
+		if err := l.DeleteFile(current.Kind, r.PostFormValue("path")); err != nil {
+			slog.Warn("delete a file", "error", err)
+			view.Fragment(w, "delete-error", web.Sentence(err))
+			return
+		}
+		leave(w, "/artist/"+url.PathEscape(item.Artist))
+	})
+	mux.HandleFunc("GET "+base+"/artist/{artist}/delete", func(w http.ResponseWriter, r *http.Request) {
+		view.Fragment(w, "artist-delete", l.artistDialog(current, r.PathValue("artist")))
+	})
+	mux.HandleFunc("POST "+base+"/artist/{artist}/delete", func(w http.ResponseWriter, r *http.Request) {
+		if err := l.DeleteArtist(current.Kind, r.PathValue("artist")); err != nil {
+			slog.Warn("delete an artist", "error", err)
+			view.Fragment(w, "delete-error", web.Sentence(err))
+			return
+		}
+		leave(w, "")
+	})
+}
+
+func (l *Library) info(r *http.Request, current section) infoDialog {
+	found := infoDialog{Section: current, Path: r.URL.Query().Get("path")}
+	item, known := l.item(current.Kind, found.Path)
+	if !known {
+		found.Title, found.Path, found.Error = "Media info", "", web.Sentence(ErrUnknown)
+		return found
+	}
+	found.Title = item.Artist + " - " + item.Title
+	found.Groups = []InfoGroup{l.fileInfo(item)}
+	media, err := l.mediaInfo(r.Context(), item)
+	if err != nil {
+		slog.Warn("read media details", "error", err)
+		found.Error = "The media details cannot be read; the file may be damaged."
+	}
+	found.Groups = append(found.Groups, media...)
+	return found
+}
+
+func (l *Library) artistDialog(current section, name string) artistDialog {
+	found := artistDialog{Section: current, Name: name}
+	dirs := l.artistDirs(current.Kind, name)
+	if len(dirs) == 0 {
+		found.Error = web.Sentence(ErrUnknown)
+	}
+	for _, dir := range dirs {
+		entries, err := l.entries(current.Kind, dir)
+		if err != nil {
+			slog.Warn("list an artist folder", "error", err)
+			// Nothing is removed that could not be shown first.
+			found.Error, found.Entries = web.Sentence(err), nil
+			break
+		}
+		found.Entries = append(found.Entries, entries...)
+	}
+	return found
+}
+
+func foldersOf(folders []ArtistFolder, kind Kind) []ArtistFolder {
+	return slices.DeleteFunc(slices.Clone(folders), func(folder ArtistFolder) bool { return folder.Kind != kind })
+}
+
 // servePoster sends the artist folder's image, else the cached frame, else 404.
 //
-// The folder name comes from the scanned items, never from the request.
+// The folder name comes from the scan, never from the request.
 func (l *Library) servePoster(w http.ResponseWriter, r *http.Request, kind Kind) {
-	items := slices.DeleteFunc(l.Snapshot().ItemsOf(kind), func(item Item) bool {
-		return item.Artist != r.PathValue("artist")
-	})
-	if len(items) == 0 {
+	name := r.PathValue("artist")
+	dirs := l.artistDirs(kind, name)
+	if len(dirs) == 0 {
 		http.NotFound(w, r)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-cache")
-	folder, _, _ := strings.Cut(items[0].Path, "/")
 	root, err := os.OpenRoot(l.folders[kind])
 	if err != nil {
 		slog.Warn("serve poster", "error", err)
 	} else {
 		defer root.Close()
-		for _, name := range []string{"poster.jpg", "folder.jpg"} {
-			if serveImage(w, r, root, folder+"/"+name) {
+		for _, image := range []string{"poster.jpg", "folder.jpg"} {
+			if serveImage(w, r, root, dirs[0]+"/"+image) {
 				return
 			}
 		}
 	}
-	for _, item := range items {
+	for _, item := range itemsBy(l.Snapshot().ItemsOf(kind), name) {
 		if frame, err := os.Open(framePath(l.cache, item)); err == nil {
 			defer frame.Close()
 			http.ServeContent(w, r, "frame.jpg", item.ModTime, frame)

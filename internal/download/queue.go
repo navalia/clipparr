@@ -326,6 +326,17 @@ func (q *Queue) Downloaded(youtubeID string) (string, bool) {
 	return "", false
 }
 
+// Busy reports whether a queued or running download will write into an artist folder.
+func (q *Queue) Busy(kind library.Kind, dir string) bool {
+	for _, job := range q.Jobs() {
+		folder, _, _ := strings.Cut(job.Path, "/")
+		if job.Kind == kind && (job.Status == Queued || job.Status.Active()) && library.Fold(folder) == library.Fold(dir) {
+			return true
+		}
+	}
+	return false
+}
+
 // Subscribe returns a channel that receives after changes, and a function to stop.
 func (q *Queue) Subscribe() (<-chan struct{}, func()) {
 	listener := make(chan struct{}, 1)

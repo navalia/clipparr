@@ -37,7 +37,9 @@ type Item struct {
 
 // Snapshot is the library at one moment. It is never modified after it is published.
 type Snapshot struct {
-	Items    []Item
+	Items []Item
+	// Folders holds every artist folder, those without videos included.
+	Folders  []ArtistFolder
 	Problems map[Kind]string
 	Scanning bool
 }

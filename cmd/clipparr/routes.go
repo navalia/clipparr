@@ -19,6 +19,7 @@ func newHandler(basePath string, videos *library.Library, queue *download.Queue,
 		return nil, err
 	}
 	shell.Warn(warnings)
+	videos.Guard(queue.Busy)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", system.Health)
 	if err := shell.Register(mux); err != nil {

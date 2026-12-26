@@ -1,0 +1,66 @@
+{{define "info"}}
+<dialog class="modal" data-modal aria-labelledby="info-title">
+  <div class="modal-header">
+    <h2 id="info-title">{{.Data.Title}}</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  <div class="modal-body">
+    {{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+    {{range .Data.Groups}}
+    <table class="info">
+      <caption>{{.Title}}</caption>
+      <tbody>{{range .Rows}}<tr><th scope="row">{{.Label}}</th><td>{{.Value}}</td></tr>{{end}}</tbody>
+    </table>
+    {{end}}
+  </div>
+  {{if .Data.Path}}
+  <div class="modal-footer" id="info-footer">
+    <span></span>
+    <button type="button" class="button danger" hx-get="{{.Base}}library/{{.Data.Section.Slug}}/info/confirm?path={{urlquery .Data.Path}}"
+            hx-target="#info-footer" hx-swap="outerHTML">Delete</button>
+  </div>
+  {{end}}
+</dialog>
+{{end}}
+
+{{define "confirm-file"}}
+<div class="modal-footer confirm" id="info-footer">
+  {{if .Data.Path}}
+  <p>Delete <strong class="path">{{.Data.Path}}</strong>? The file is removed from disk. This cannot be undone.</p>
+  <div id="delete-error" aria-live="assertive"></div>
+  <form class="choices" method="dialog">
+    <button class="button" autofocus>Cancel</button>
+    <input type="hidden" name="path" value="{{.Data.Path}}">
+    <button type="button" class="button danger" hx-post="{{.Base}}library/{{.Data.Section.Slug}}/delete"
+            hx-target="#delete-error" hx-disabled-elt="this">Delete file</button>
+  </form>
+  {{else}}<p class="alert" role="alert">{{.Data.Error}}</p>{{end}}
+</div>
+{{end}}
+
+{{define "artist-delete"}}
+<dialog class="modal" data-modal aria-labelledby="delete-title">
+  <div class="modal-header">
+    <h2 id="delete-title">Delete {{.Data.Name}}</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  <div class="modal-body">
+    {{if .Data.Error}}<p class="alert" role="alert">{{.Data.Error}}</p>{{else}}
+    <p>Everything below is removed from disk, from {{.Data.Section.Title}} only. This cannot be undone.</p>
+    <ul class="entries">{{range .Data.Entries}}<li class="path">{{.}}</li>{{end}}</ul>
+    {{end}}
+  </div>
+  <div class="modal-footer confirm">
+    <div id="delete-error" aria-live="assertive"></div>
+    <form class="choices" method="dialog">
+      <button class="button" autofocus>Cancel</button>
+      {{if not .Data.Error}}
+      <button type="button" class="button danger" hx-post="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/delete"
+              hx-target="#delete-error" hx-disabled-elt="this">Delete artist</button>
+      {{end}}
+    </form>
+  </div>
+</dialog>
+{{end}}
+
+{{define "delete-error"}}<p class="alert" role="alert">{{.Data}}</p>{{end}}

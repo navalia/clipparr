@@ -42,7 +42,7 @@
         <td><a class="link" href="{{$base}}library/{{$slug}}/artist/{{segment .Name}}">{{.Name}}</a></td>
         <td>{{.Count}}</td>
         <td>{{size .Size}}</td>
-        <td>{{.Added.Format "2 Jan 2006"}}</td>
+        <td>{{if .Added.IsZero}}–{{else}}{{.Added.Format "2 Jan 2006"}}{{end}}</td>
       </tr>
       {{end}}
     </tbody>

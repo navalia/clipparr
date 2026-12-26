@@ -151,6 +151,7 @@ func TestDialog(t *testing.T) {
 	link := url.QueryEscape("https://youtu.be/kXYiU_JCYtU")
 	expect(get("/add?q="+link), `hx-get="/add/resolve?q=`)
 	expect(get("/add?q=numb&kind=concert"), `hx-get="/add/search?q=numb&kind=concert"`)
+	expect(get("/add?q="+url.QueryEscape("Simon & Garfunkel #1+2")), `q=Simon&#43;%26&#43;Garfunkel&#43;%231%2B2&kind=video`)
 	expect(get("/add/search?q=numb&kind=video"), "In library", "2.9B", "3:08", "7clouds", "kind=video")
 	expect(get("/add/search?q=botcheck"), "not a bot")
 	expect(get("/add/resolve?q="+link+"&kind=concert"), `value="concert" checked`)

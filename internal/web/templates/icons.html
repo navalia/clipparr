@@ -11,5 +11,7 @@
 {{- else if eq . "filter"}}<path d="M4 5h16l-6 7v7l-4-2v-5z"/>
 {{- else if eq . "save"}}<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>
 {{- else if eq . "view"}}<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>
+{{- else if eq . "info"}}<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>
+{{- else if eq . "delete"}}<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>
 {{- else if eq . "back"}}<path d="M19 12H5M11 6l-6 6 6 6"/>
 {{- end}}</svg>{{end}}

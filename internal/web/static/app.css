@@ -326,3 +326,20 @@ pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px;
 .settings { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
 .settings .field > span { width: 200px; }
 .settings p { color: var(--text-muted); }
+
+.icon-button { display: inline-flex; padding: 6px; }
+.button.danger { border-color: var(--danger); color: var(--danger); }
+.modal-header h2 { overflow-wrap: anywhere; }
+.info { table-layout: fixed; }
+.info caption { padding: 0 0 4px; color: var(--accent); font-weight: 700; text-align: left; }
+.info th { width: 36%; border-top: 1px solid var(--border); color: var(--text-muted); font-weight: 400; vertical-align: top; }
+.info th, .info td { padding: 6px 8px 6px 0; overflow-wrap: anywhere; }
+.info tbody tr:hover { background: none; }
+.confirm { flex-direction: column; align-items: stretch; gap: 10px; }
+.choices { display: flex; justify-content: flex-end; gap: 8px; }
+.entries { max-height: 40vh; overflow-y: auto; }
+
+@media (max-width: 700px) {
+  .modal-header, .modal-footer { padding: 12px 16px; }
+  .modal-body { padding: 14px 16px; }
+}
