@@ -1,4 +1,4 @@
-// Package add turns a pasted link into a download the user can review.
+// Package add turns a pasted link or a search result into a download the user can review.
 package add
 
 import (

@@ -1,6 +1,7 @@
 package add
 
 import (
+	"cmp"
 	"embed"
 	"errors"
 	"log/slog"
@@ -28,6 +29,8 @@ type Add struct {
 	// resolved keeps what the dialog was built from, so the browser does not send it back.
 	mutex    sync.Mutex
 	resolved map[string]details
+
+	searches searches
 }
 
 // New returns the Add New feature.
@@ -37,8 +40,29 @@ func New(youtube YouTube, videos *library.Library, queue *download.Queue) *Add {
 
 type addPage struct {
 	Query   string
+	Kind    library.Kind
 	Resolve bool
+	Search  bool
 	Message string
+}
+
+type results struct {
+	Kind  library.Kind
+	Rows  []row
+	Error string
+}
+
+type row struct {
+	URL       string
+	Title     string
+	Channel   string
+	Verified  bool
+	Duration  string
+	Views     string
+	Thumbnail string
+	Live      string
+	InLibrary bool
+	InQueue   bool
 }
 
 type preview struct {
@@ -50,8 +74,10 @@ type preview struct {
 }
 
 type dialog struct {
-	ID         string
-	Error      string
+	ID    string
+	Error string
+	// Modal shows the error over the results table, where an inline one could be off screen.
+	Modal      bool
 	VideoTitle string
 	Channel    string
 	Duration   string
@@ -73,7 +99,11 @@ func (a *Add) Register(mux *http.ServeMux, shell *web.Shell) error {
 		return err
 	}
 	mux.HandleFunc("GET /add", func(w http.ResponseWriter, r *http.Request) {
-		view.Render(w, page, a.page(r.URL.Query().Get("q")))
+		query := r.URL.Query()
+		view.Render(w, page, a.page(query.Get("q"), library.Kind(query.Get("kind"))))
+	})
+	mux.HandleFunc("GET /add/search", func(w http.ResponseWriter, r *http.Request) {
+		view.Fragment(w, "results", a.search(r))
 	})
 	mux.HandleFunc("GET /add/resolve", func(w http.ResponseWriter, r *http.Request) {
 		view.Fragment(w, "dialog", a.resolve(r))
@@ -96,33 +126,110 @@ func (a *Add) Register(mux *http.ServeMux, shell *web.Shell) error {
 	return nil
 }
 
-func (a *Add) page(text string) addPage {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return addPage{}
+func (a *Add) page(text string, kind library.Kind) addPage {
+	found := addPage{Query: strings.TrimSpace(text), Kind: chosenKind(kind)}
+	if found.Query == "" {
+		return found
 	}
-	switch _, err := parseLink(text); {
+	switch _, err := parseLink(found.Query); {
+	case errors.Is(err, ErrNotLink) && len(found.Query) > queryLimit:
+		found.Message = "This search is too long. Use an artist and a title."
 	case errors.Is(err, ErrNotLink):
-		return addPage{Query: text, Message: "Search arrives in a later version. Paste a YouTube video link."}
+		found.Search = true
 	case err != nil:
-		return addPage{Query: text, Message: sentence(err)}
+		found.Message = sentence(err)
+	default:
+		found.Resolve = true
 	}
-	return addPage{Query: text, Resolve: true}
+	return found
+}
+
+// chosenKind reads the type picked next to the search box; music video is the default.
+func chosenKind(kind library.Kind) library.Kind {
+	if kind == library.Concert {
+		return kind
+	}
+	return library.Video
+}
+
+func (a *Add) search(r *http.Request) results {
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	found := results{Kind: chosenKind(library.Kind(r.URL.Query().Get("kind")))}
+	if query == "" || len(query) > queryLimit {
+		found.Error = "Type an artist and a title to search."
+		return found
+	}
+	videos, known := a.searches.get(query, time.Now())
+	if !known {
+		var err error
+		if videos, err = a.youtube.search(r.Context(), query); err != nil {
+			slog.Warn("search", "query", query, "error", err)
+			found.Error = message(err)
+			return found
+		}
+		a.searches.put(query, videos, time.Now())
+	}
+	found.Rows = a.rows(rank(videos, found.Kind, query))
+	return found
+}
+
+// rows adds what the library and the queue know to each result.
+func (a *Add) rows(videos []result) []row {
+	snapshot := a.library.Snapshot()
+	artists := snapshot.Artists()
+	waiting := map[string]bool{}
+	for _, job := range a.queue.Jobs() {
+		if job.Status == download.Queued || job.Status.Active() {
+			waiting[job.YouTubeID] = true
+		}
+	}
+	rows := make([]row, 0, len(videos))
+	for _, video := range videos {
+		suggested := suggest(details{Title: video.Title, Channel: video.Channel, Uploader: video.Uploader, Duration: video.Duration}, artists)
+		_, downloaded := a.queue.Downloaded(video.ID)
+		found := row{
+			URL:       canonicalURL(video.ID),
+			Title:     video.Title,
+			Channel:   cmp.Or(video.Channel, video.Uploader),
+			Verified:  video.Verified,
+			Views:     formatViews(video.Views),
+			Thumbnail: video.thumbnail(),
+			InLibrary: downloaded || len(library.LikelyDuplicates(snapshot.Items, suggested.Artist, suggested.Title)) > 0,
+			InQueue:   waiting[video.ID],
+		}
+		if video.Duration > 0 {
+			found.Duration = library.FormatDuration(time.Duration(video.Duration * float64(time.Second)))
+		}
+		switch video.LiveStatus {
+		case "is_live":
+			found.Live = "Live now"
+		case "is_upcoming":
+			found.Live = "Upcoming"
+		}
+		rows = append(rows, found)
+	}
+	return rows
 }
 
 func (a *Add) resolve(r *http.Request) dialog {
+	// A type is sent only by a search result; a pasted link is judged by its duration.
+	kind := library.Kind(r.URL.Query().Get("kind"))
+	fromSearch := kind != ""
 	id, err := parseLink(r.URL.Query().Get("q"))
 	if err != nil {
-		return dialog{Error: sentence(err)}
+		return dialog{Error: sentence(err), Modal: fromSearch}
 	}
 	video, err := a.youtube.details(r.Context(), id)
 	if err != nil {
 		slog.Warn("resolve link", "video", id, "error", err)
-		return dialog{Error: message(err)}
+		return dialog{Error: message(err), Modal: fromSearch}
 	}
 	a.remember(video)
 	artists := a.library.Snapshot().Artists()
 	suggested := suggest(video, artists)
+	if fromSearch {
+		suggested.Kind = chosenKind(kind)
+	}
 	return dialog{
 		ID:         id,
 		VideoTitle: video.Title,

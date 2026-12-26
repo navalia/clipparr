@@ -1,0 +1,36 @@
+{{define "results"}}
+{{if .Data.Error}}
+<p class="alert" role="alert">{{.Data.Error}}</p>
+{{else if not .Data.Rows}}
+<p class="empty">YouTube found nothing. Try other words.</p>
+{{else}}
+<div id="dialog-host"></div>
+<p id="reading" class="reading" role="status">Reading the video details…</p>
+<table class="results">
+  <thead>
+    <tr><th><span class="hidden">Thumbnail</span></th><th>Title</th><th>Channel</th><th>Duration</th><th>Views</th><th>Status</th><th><span class="hidden">Action</span></th></tr>
+  </thead>
+  <tbody>
+    {{range .Data.Rows}}
+    <tr>
+      <td class="thumb">{{with .Thumbnail}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}</td>
+      <td class="name"><a class="link" href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a></td>
+      <td class="channel">{{.Channel}}{{if .Verified}} <span title="Verified channel">✓</span>{{end}}</td>
+      <td class="length">{{.Duration}}</td>
+      <td class="views">{{.Views}}</td>
+      <td class="state">
+        {{if .InLibrary}}<span class="badge">In library</span>{{end}}
+        {{if .InQueue}}<span class="badge">In queue</span>{{end}}
+        {{with .Live}}<span class="badge">{{.}}</span>{{end}}
+      </td>
+      <td class="action">
+        <button type="button" class="button" aria-label="Add {{.Title}}" title="Add"
+                hx-get="{{$.Base}}add/resolve?q={{.URL}}&kind={{$.Data.Kind}}" hx-target="#dialog-host"
+                hx-indicator="#reading" hx-sync="#dialog-host:replace" hx-disabled-elt="this">+</button>
+      </td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}
+{{end}}

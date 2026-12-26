@@ -1,5 +1,10 @@
 {{define "dialog"}}
-{{if .Data.Error}}
+{{if and .Data.Error .Data.Modal}}
+<dialog class="modal" data-modal aria-label="The video cannot be added">
+  <div class="modal-body"><p class="alert" role="alert">{{.Data.Error}}</p></div>
+  <div class="modal-footer"><form method="dialog"><button class="button">Close</button></form></div>
+</dialog>
+{{else if .Data.Error}}
 <p class="alert" role="alert">{{.Data.Error}}</p>
 {{else}}
 <dialog class="modal" data-modal aria-labelledby="add-title">
