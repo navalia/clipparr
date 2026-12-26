@@ -53,7 +53,7 @@ type view struct {
 
 // New returns a Shell served under basePath; empty means "/".
 func New(basePath string) (*Shell, error) {
-	layout, err := template.ParseFS(files, "templates/layout.html", "templates/icons.html")
+	layout, err := template.ParseFS(files, "templates/layout.html", "templates/icons.html", "templates/settings.html")
 	if err != nil {
 		return nil, fmt.Errorf("parse layout: %w", err)
 	}

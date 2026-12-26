@@ -15,12 +15,10 @@ import (
 	"time"
 
 	"clipparr/internal/library"
+	"clipparr/internal/settings"
 )
 
-const (
-	stallTimeout = 5 * time.Minute
-	minimumFree  = 2 << 30
-)
+const stallTimeout = 5 * time.Minute
 
 var videoID = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 
@@ -35,7 +33,8 @@ type Options struct {
 	// Imported is called after a file reaches the library.
 	Imported     func()
 	StallTimeout time.Duration
-	MinimumFree  uint64
+	// Media returns the Media Management settings; the defaults when nil.
+	Media func() settings.Media
 }
 
 // Queue owns the job list and downloads one job at a time.
@@ -60,8 +59,8 @@ func Open(options Options) (*Queue, error) {
 	if options.StallTimeout == 0 {
 		options.StallTimeout = stallTimeout
 	}
-	if options.MinimumFree == 0 {
-		options.MinimumFree = minimumFree
+	if options.Media == nil {
+		options.Media = settings.DefaultMedia
 	}
 	if options.Imported == nil {
 		options.Imported = func() {}
@@ -156,9 +155,12 @@ func (q *Queue) process(ctx context.Context, job Job) error {
 	}
 	defer os.RemoveAll(work)
 	folder := q.options.Folder(job.Kind)
-	for _, disk := range []string{work, folder} {
-		if err := checkSpace(disk, q.options.MinimumFree); err != nil {
-			return err
+	media := q.options.Media()
+	if !media.SkipSpaceCheck {
+		for _, disk := range []string{work, folder} {
+			if err := checkSpace(disk, media.MinimumFreeMiB<<20); err != nil {
+				return err
+			}
 		}
 	}
 	file, err := q.fetch(ctx, job, profile, work)
@@ -173,18 +175,22 @@ func (q *Queue) process(ctx context.Context, job Job) error {
 	if err != nil {
 		return &Failure{"import", "Cannot read the downloaded file.", err}
 	}
-	if err := checkSpace(folder, uint64(info.Size())); err != nil {
-		return err
+	if !media.SkipSpaceCheck {
+		if err := checkSpace(folder, uint64(info.Size())); err != nil {
+			return err
+		}
 	}
 	// The container yt-dlp chose decides the extension.
-	relative, err := library.RelativePath(job.Artist, job.Title, strings.TrimPrefix(filepath.Ext(file), "."))
+	// The name was chosen when the job was added, and shown to the user then.
+	relative := library.WithExtension(job.Path, strings.TrimPrefix(filepath.Ext(file), "."))
+	attributes, err := attributesFor(media, job.UploadDate)
 	if err != nil {
-		return &Failure{"name", "Artist or title cannot be used in a file name.", err}
+		return &Failure{"permissions", "The group in Settings cannot be used.", err}
 	}
 	if err := q.update(job.ID, func(j *Job) { j.Status, j.Step, j.Path = Importing, "Copying to the library", relative }); err != nil {
 		return &Failure{"import", "Cannot record the import.", err}
 	}
-	return place(ctx, file, folder, relative, job.ID, func(size int64) error {
+	return place(ctx, file, folder, relative, job.ID, attributes, func(size int64) error {
 		return q.update(job.ID, func(j *Job) { j.ImportSize = size })
 	})
 }
@@ -234,7 +240,7 @@ func (q *Queue) Add(request Request) error {
 	if _, found := profileByID(request.Profile); !found {
 		return &Failure{"request", "Choose a quality profile.", nil}
 	}
-	relative, err := library.RelativePath(request.Artist, request.Title, Extension)
+	relative, err := library.RelativePath(q.options.Media().Naming, request.Artist, request.Title, request.Year(), Extension)
 	if err != nil {
 		return &Failure{"name", "Artist and title need at least one character other than dots, and the artist must be short enough.", err}
 	}

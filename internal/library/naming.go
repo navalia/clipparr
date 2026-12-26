@@ -3,6 +3,7 @@ package library
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -10,6 +11,8 @@ import (
 	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
 	"golang.org/x/text/unicode/norm"
+
+	"clipparr/internal/settings"
 )
 
 const (
@@ -18,51 +21,59 @@ const (
 )
 
 // forbidden mirrors yt-dlp's full-width replacements, so new names match old ones.
-var forbidden = strings.NewReplacer(
-	"/", "⧸", `\`, "⧹", "*", "＊", ":", "：", "?", "？",
-	`"`, "＂", "<", "＜", ">", "＞", "|", "｜",
-)
+var forbidden = []string{
+	"/", "⧸", `\`, "⧹", "*", "＊", "?", "？", `"`, "＂", "<", "＜", ">", "＞", "|", "｜",
+}
+
+// replacer deals with the characters a file name cannot hold, as naming says.
+func replacer(naming settings.Naming) *strings.Replacer {
+	pairs := slices.Clone(forbidden)
+	if !naming.ReplaceIllegal {
+		for index := 1; index < len(pairs); index += 2 {
+			pairs[index] = ""
+		}
+		return strings.NewReplacer(append(pairs, ":", "")...)
+	}
+	switch naming.Colon {
+	case "delete":
+		pairs = append(pairs, ":", "")
+	case "dash":
+		pairs = append(pairs, ":", "-")
+	case "space-dash":
+		pairs = append(pairs, ":", " -")
+	case "space-dash-space":
+		pairs = append(pairs, ":", " - ")
+	case "smart":
+		pairs = append(pairs, ": ", " - ", ":", "-")
+	default:
+		pairs = append(pairs, ":", "：")
+	}
+	return strings.NewReplacer(pairs...)
+}
 
 // ErrEmptyName reports an artist or title with nothing usable in it.
 var ErrEmptyName = errors.New("name is empty or only dots")
 
-// Sanitise turns text into a safe file name part.
+// Sanitise turns text into a safe file name part, with the default naming.
 //
 // It returns ErrEmptyName when nothing but spaces, control characters or dots is left.
 func Sanitise(text string) (string, error) {
+	return sanitise(text, settings.DefaultNaming())
+}
+
+func sanitise(text string, naming settings.Naming) (string, error) {
 	cleaned := strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) && !unicode.IsSpace(r) {
 			return -1
 		}
 		return r
 	}, text)
-	cleaned = forbidden.Replace(norm.NFC.String(strings.Join(strings.Fields(cleaned), " ")))
+	cleaned = replacer(naming).Replace(norm.NFC.String(strings.Join(strings.Fields(cleaned), " ")))
+	cleaned = strings.Join(strings.Fields(cleaned), " ")
 	if strings.Trim(cleaned, ".") == "" {
 		return "", fmt.Errorf("sanitise %q: %w", text, ErrEmptyName)
 	}
 	return cleaned, nil
-}
-
-// RelativePath returns "{Artist}/{Artist} - {Title}.{ext}", each part within 255 bytes.
-//
-// A long title is cut to fit. It returns an error when the artist or title is unusable,
-// or when the artist leaves no room for a title.
-func RelativePath(artist, title, extension string) (string, error) {
-	safeArtist, err := Sanitise(artist)
-	if err != nil {
-		return "", fmt.Errorf("artist: %w", err)
-	}
-	safeTitle, err := Sanitise(title)
-	if err != nil {
-		return "", fmt.Errorf("title: %w", err)
-	}
-	suffix := "." + extension
-	room := maxNameBytes - len(safeArtist) - len(separator) - len(suffix)
-	safeTitle = strings.TrimSpace(truncate(safeTitle, room))
-	if safeTitle == "" {
-		return "", fmt.Errorf("artist %q is too long to leave room for a title; shorten it", artist)
-	}
-	return safeArtist + "/" + safeArtist + separator + safeTitle + suffix, nil
 }
 
 // Fold reduces text to a form that ignores case and accents, for comparisons.

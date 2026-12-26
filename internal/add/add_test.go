@@ -14,6 +14,7 @@ import (
 
 	"clipparr/internal/download"
 	"clipparr/internal/library"
+	"clipparr/internal/settings"
 	"clipparr/internal/web"
 )
 
@@ -128,7 +129,11 @@ func TestDialog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	feature := New(NewYouTube("testdata/fake-yt-dlp.sh"), scanned, queue)
+	store, err := settings.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	feature := New(NewYouTube("testdata/fake-yt-dlp.sh"), scanned, queue, store)
 	if err := feature.Register(mux, shell); err != nil {
 		t.Fatal(err)
 	}

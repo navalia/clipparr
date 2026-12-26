@@ -1,31 +1,42 @@
-{{define "toolbar"}}
-<button class="tool" form="login-settings">{{template "icon" "save"}}<span>Save Changes</span></button>
-{{end}}
+{{define "toolbar"}}{{template "settings-toolbar" .}}{{end}}
 
 {{define "content"}}
-<h1>Settings</h1>
 {{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
 {{if .Data.Saved}}<p class="notice" role="status">Saved.</p>{{end}}
-<form id="login-settings" class="settings" method="post" action="{{.Base}}settings/login">
-  <h2>Login</h2>
-  <label class="field"><span>Authentication required</span>
-    <select name="required">
-      <option value="always">Enabled</option>
-      <option value="remote"{{if .Data.LocalBypass}} selected{{end}}>Disabled for local addresses</option>
-    </select>
-  </label>
-  <label class="field"><span>User name</span>
-    <input name="user" value="{{.Data.User}}" autocomplete="username" required>
-  </label>
-  <label class="field"><span>New password</span>
-    <input type="password" name="password" autocomplete="new-password" placeholder="Leave empty to keep it">
-  </label>
-  <label class="field"><span>Repeat new password</span>
-    <input type="password" name="repeated" autocomplete="new-password">
-  </label>
-  <label class="field"><span>Current password</span>
-    <input type="password" name="current" autocomplete="current-password" required>
-  </label>
-  <p>The current password is needed to save any change.</p>
+<form id="settings-form" class="settings" method="post" action="{{.Base}}settings/general"{{if .Data.Error}} data-dirty{{end}}>
+  <fieldset class="group">
+    <h2>Security</h2>
+    <div class="row">
+      <label for="required">Authentication Required</label>
+      <div class="control">
+        <select id="required" name="required">
+          <option value="always">Enabled</option>
+          <option value="remote"{{if .Data.LocalBypass}} selected{{end}}>Disabled for local addresses</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <label for="user">Username</label>
+      <div class="control"><input id="user" name="user" value="{{.Data.User}}" autocomplete="username" required></div>
+    </div>
+    <div class="row">
+      <label for="password">New Password</label>
+      <div class="control">
+        <input type="password" id="password" name="password" autocomplete="new-password">
+        <p>Leave empty to keep the current one</p>
+      </div>
+    </div>
+    <div class="row">
+      <label for="repeated">Repeat New Password</label>
+      <div class="control"><input type="password" id="repeated" name="repeated" autocomplete="new-password"></div>
+    </div>
+    <div class="row">
+      <label for="current">Current Password</label>
+      <div class="control">
+        <input type="password" id="current" name="current" autocomplete="current-password">
+        <p>Needed to change anything on this page</p>
+      </div>
+    </div>
+  </fieldset>
 </form>
 {{end}}

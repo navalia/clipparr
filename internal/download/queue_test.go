@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"clipparr/internal/library"
+	"clipparr/internal/settings"
 )
 
 type fixture struct {
@@ -35,7 +36,7 @@ func newFixture(t *testing.T) fixture {
 }
 
 func (f fixture) options() Options {
-	return Options{ConfigDir: f.config, YtDlp: "testdata/fake-yt-dlp.sh", MinimumFree: 1,
+	return Options{ConfigDir: f.config, YtDlp: "testdata/fake-yt-dlp.sh", Media: minimumFree(1),
 		Folder: func(library.Kind) string { return f.videos }}
 }
 
@@ -165,7 +166,7 @@ func TestFailuresLeaveNothing(t *testing.T) {
 	}{
 		{"botcheck000", "bot_check", nil},
 		{"broken00000", "invalid", nil},
-		{"good0000000", "disk_full", func(o *Options) { o.MinimumFree = 1 << 62 }},
+		{"good0000000", "disk_full", func(o *Options) { o.Media = minimumFree(1 << 40) }},
 		{"good0000000", "folder", func(o *Options) {
 			o.Folder = func(library.Kind) string { return filepath.Join(f.videos, "missing") }
 		}},
@@ -286,5 +287,14 @@ func TestProgressCombinesStreams(t *testing.T) {
 	got, _, _, _ = progress.read(`PROGRESS {"downloaded_bytes":100,"total_bytes":100,"filename":"b"}`)
 	if got.Percent != 100 {
 		t.Errorf("second stream: %+v", got)
+	}
+}
+
+// minimumFree returns settings that ask for this much free space.
+func minimumFree(mib uint64) func() settings.Media {
+	return func() settings.Media {
+		media := settings.DefaultMedia()
+		media.MinimumFreeMiB = mib
+		return media
 	}
 }

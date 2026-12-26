@@ -11,6 +11,7 @@ import (
 	"clipparr/internal/auth"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
+	"clipparr/internal/settings"
 )
 
 func testHandler(t *testing.T, base string) (http.Handler, error) {
@@ -20,11 +21,15 @@ func testHandler(t *testing.T, base string) (http.Handler, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	login, err := auth.Open(t.TempDir())
+	store, err := settings.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), login, nil)
+	login, err := auth.Open(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), store, login, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +72,10 @@ func TestRoutes(t *testing.T) {
 		{"stylesheet", "", "GET", "/static/app.css", http.StatusOK, "--accent"},
 		{"queue", "", "GET", "/activity/queue", http.StatusOK, "The queue is empty."},
 		{"history", "", "GET", "/activity/history?page=9", http.StatusOK, "No history yet."},
-		{"placeholder", "", "GET", "/settings", http.StatusOK, "Authentication required"},
+		{"settings redirect", "", "GET", "/settings", http.StatusSeeOther, ""},
+		{"media management", "", "GET", "/settings/media", http.StatusOK, "Example: Linkin Park/Linkin Park - Numb.mp4"},
+		{"profiles", "", "GET", "/settings/profiles", http.StatusOK, "Default Profile"},
+		{"general", "", "GET", "/settings/general", http.StatusOK, "Authentication Required"},
 		{"unknown page", "", "GET", "/nope", http.StatusNotFound, ""},
 		{"unknown artist", "", "GET", "/library/videos/artist/nobody", http.StatusNotFound, ""},
 		{"unknown poster", "", "GET", "/library/videos/poster/..%2F..%2Fetc", http.StatusNotFound, ""},

@@ -7,6 +7,9 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"time"
+
+	"clipparr/internal/settings"
 )
 
 // Library keeps the latest Snapshot and rescans the root folders on request.
@@ -21,8 +24,9 @@ type Library struct {
 	// gone are deletions a running scan may not know of.
 	gone map[removal]bool
 
-	// busy is set once, before requests are served.
-	busy func(kind Kind, dir string) bool
+	// media and busy are set once, before Run and before requests are served.
+	media func() settings.Media
+	busy  func(kind Kind, dir string) bool
 }
 
 // New returns a Library over the two root folders, caching images in cache.
@@ -32,20 +36,40 @@ func New(videos, concerts, cache string) *Library {
 	return &Library{
 		folders:  map[Kind]string{Video: videos, Concert: concerts},
 		cache:    cache,
+		media:    settings.DefaultMedia,
 		requests: make(chan struct{}, 1),
 	}
 }
 
-// Run scans once, then again after each Rescan, until ctx ends.
+// Configure sets where the Media Management settings are read from.
+func (l *Library) Configure(media func() settings.Media) {
+	l.media = media
+}
+
+// Run scans once, then again after each Rescan and as often as the settings say, until
+// ctx ends. It also empties the recycling bin of old files.
 func (l *Library) Run(ctx context.Context) {
 	l.Rescan()
+	cleanup := time.NewTicker(time.Hour)
+	defer cleanup.Stop()
+	l.cleanRecycleBin(time.Now())
+	scanned := time.Now()
 	for {
+		var due <-chan time.Time
+		if every := l.media().Every(); every > 0 {
+			due = time.After(time.Until(scanned.Add(every)))
+		}
 		select {
 		case <-ctx.Done():
 			return
 		case <-l.requests:
-			l.scan(ctx)
+		case <-due:
+		case now := <-cleanup.C:
+			l.cleanRecycleBin(now)
+			continue
 		}
+		l.scan(ctx)
+		scanned = time.Now()
 	}
 }
 
@@ -74,7 +98,11 @@ func (l *Library) scan(ctx context.Context) {
 	l.publish(Snapshot{Items: items, Folders: folders, Problems: problems, Scanning: true})
 
 	framed := map[string]bool{}
+	analyse := l.media().AnalyseFiles
 	for index := range items {
+		if !analyse {
+			break
+		}
 		if ctx.Err() != nil {
 			return
 		}

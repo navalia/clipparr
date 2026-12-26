@@ -26,10 +26,10 @@ type formView struct {
 var (
 	loginPage    = web.Page{Title: "Sign in", Path: "login", Bare: true}
 	setupPage    = web.Page{Title: "Create your account", Path: "setup", Bare: true}
-	settingsPage = web.Page{Title: "Settings", Section: "settings", Path: "settings"}
+	settingsPage = web.Page{Title: "General", Section: "settings", Path: "settings/general"}
 )
 
-// Register adds the setup, login, logout and settings pages to mux.
+// Register adds the setup, login, logout and General settings pages to mux.
 //
 // It returns an error when a template does not parse.
 func (a *Auth) Register(mux *http.ServeMux, shell *web.Shell) error {
@@ -86,11 +86,11 @@ func (a *Auth) Register(mux *http.ServeMux, shell *web.Shell) error {
 		http.Redirect(w, r, a.base+"login", http.StatusSeeOther)
 	})
 
-	mux.HandleFunc("GET /settings", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /settings/general", func(w http.ResponseWriter, r *http.Request) {
 		current := a.account()
 		settings.Render(w, settingsPage, formView{User: current.User, LocalBypass: current.LocalBypass, Saved: r.URL.Query().Has("saved")})
 	})
-	mux.HandleFunc("POST /settings/login", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /settings/general", func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, formLimit)
 		wanted := update{
 			User:        r.PostFormValue("user"),
@@ -111,7 +111,7 @@ func (a *Auth) Register(mux *http.ServeMux, shell *web.Shell) error {
 			return
 		}
 		signIn(w, r, a.base, saved.Key, remember)
-		http.Redirect(w, r, a.base+"settings?saved", http.StatusSeeOther)
+		http.Redirect(w, r, a.base+"settings/general?saved", http.StatusSeeOther)
 	})
 	return nil
 }

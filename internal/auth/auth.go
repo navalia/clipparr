@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	"clipparr/internal/settings"
 )
 
 var (
@@ -23,46 +24,45 @@ var (
 
 // Auth guards the app and owns settings.json.
 type Auth struct {
-	path string
+	store *settings.Store
 	// base is the address the app is served under, set by Register.
 	base    string
 	limiter limiter
 
-	mutex    sync.Mutex
-	settings settings
+	mutex   sync.Mutex
+	current account
 }
 
-// Open reads the account from configDir.
+// Open reads the account from the settings.
 //
-// It returns an error when settings.json exists but cannot be read.
-func Open(configDir string) (*Auth, error) {
-	path := filepath.Join(configDir, "settings.json")
-	current, err := load(path)
-	if err != nil {
+// It returns an error when the login section cannot be read.
+func Open(store *settings.Store) (*Auth, error) {
+	found := &Auth{store: store, base: "/"}
+	if err := store.Read(section, &found.current); err != nil {
 		return nil, err
 	}
-	return &Auth{path: path, base: "/", settings: current}, nil
+	return found, nil
 }
 
 func (a *Auth) account() account {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
-	return a.settings.Login
+	return a.current
 }
 
 // change edits the account and saves it; nothing changes when saving fails.
 func (a *Auth) change(edit func(*account) error) (account, error) {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
-	next := a.settings
-	if err := edit(&next.Login); err != nil {
+	next := a.current
+	if err := edit(&next); err != nil {
 		return account{}, err
 	}
-	if err := save(a.path, next); err != nil {
+	if err := a.store.Write(section, next); err != nil {
 		return account{}, fmt.Errorf("save the account: %w", err)
 	}
-	a.settings = next
-	return next.Login, nil
+	a.current = next
+	return next, nil
 }
 
 func (a account) configured() bool {
@@ -166,7 +166,7 @@ type update struct {
 	LocalBypass bool
 }
 
-// apply changes the account; the current password is required for any change.
+// apply changes the account; the current password is required when anything changes.
 func (a *Auth) apply(r *http.Request, wanted update) (account, error) {
 	wanted.User = strings.TrimSpace(wanted.User)
 	if wanted.User == "" {
@@ -175,7 +175,11 @@ func (a *Auth) apply(r *http.Request, wanted update) (account, error) {
 	if wanted.Password != wanted.Repeated {
 		return account{}, errMismatch
 	}
-	if _, err := a.check(r, a.account().User, wanted.Current); errors.Is(err, errCredentials) {
+	current := a.account()
+	if wanted.User == current.User && wanted.Password == "" && wanted.LocalBypass == current.LocalBypass {
+		return current, nil
+	}
+	if _, err := a.check(r, current.User, wanted.Current); errors.Is(err, errCredentials) {
 		return account{}, errCurrent
 	} else if err != nil {
 		return account{}, err

@@ -36,7 +36,7 @@
 {{define "confirm-file"}}
 <div class="modal-footer confirm" id="info-footer">
   {{if .Data.Path}}
-  <p>Delete <strong class="path">{{.Data.Path}}</strong>? The file is removed from disk. This cannot be undone.</p>
+  <p>Delete <strong class="path">{{.Data.Path}}</strong>? {{if .Data.Recycled}}The file is moved to the recycling bin.{{else}}The file is removed from disk. This cannot be undone.{{end}}</p>
   <div id="delete-error" aria-live="assertive"></div>
   <form class="choices" method="dialog">
     <button class="button" autofocus>Cancel</button>
@@ -56,7 +56,7 @@
   </div>
   <div class="modal-body">
     {{if .Data.Error}}<p class="alert" role="alert">{{.Data.Error}}</p>{{else}}
-    <p>Everything below is removed from disk, from {{.Data.Section.Title}} only. This cannot be undone.</p>
+    <p>Everything below is {{if .Data.Recycled}}moved to the recycling bin{{else}}removed from disk{{end}}, from {{.Data.Section.Title}} only.{{if not .Data.Recycled}} This cannot be undone.{{end}}</p>
     <ul class="entries">{{range .Data.Entries}}<li class="path">{{.}}</li>{{end}}</ul>
     {{end}}
   </div>

@@ -32,7 +32,7 @@
       <input name="title" value="{{.Data.Suggestion.Title}}" autocomplete="off">
     </label>
     <label class="field"><span>Quality</span>
-      <select name="profile">{{range .Data.Profiles}}<option value="{{.ID}}">{{.Label}}</option>{{end}}</select>
+      <select name="profile">{{range .Data.Profiles}}<option value="{{.ID}}"{{if eq .ID $.Data.Default}} selected{{end}}>{{.Label}}</option>{{end}}</select>
     </label>
     <div id="preview" aria-live="polite">{{template "preview-body" .Data.Preview}}</div>
   </form>

@@ -43,3 +43,36 @@ for (const name of ["htmx:responseError", "htmx:sendError"]) {
     host.prepend(alert);
   });
 }
+
+// Settings: advanced options are hidden until asked for, and Save waits for a change.
+const advanced = document.getElementById("toggle-advanced");
+if (advanced) {
+  const show = (on) => {
+    document.body.classList.toggle("show-advanced", on);
+    advanced.setAttribute("aria-pressed", String(on));
+    advanced.querySelector("span").textContent = on ? "Hide Advanced" : "Show Advanced";
+  };
+  show(localStorage.getItem("clipparr.advanced") === "yes");
+  advanced.addEventListener("click", () => {
+    const on = !document.body.classList.contains("show-advanced");
+    localStorage.setItem("clipparr.advanced", on ? "yes" : "no");
+    show(on);
+  });
+}
+
+const settings = document.getElementById("settings-form");
+const save = document.getElementById("save-settings");
+if (settings && save) {
+  const values = () => new URLSearchParams(new FormData(settings)).toString();
+  const initial = values();
+  const refresh = () => {
+    const changed = settings.hasAttribute("data-dirty") || values() !== initial;
+    save.disabled = !changed;
+    save.querySelector("span").textContent = changed ? "Save Changes" : "No Changes";
+  };
+  settings.addEventListener("input", refresh);
+  settings.addEventListener("change", refresh);
+  // An invalid field that is hidden could not be shown to the user.
+  settings.addEventListener("invalid", () => document.body.classList.add("show-advanced"), true);
+  refresh();
+}

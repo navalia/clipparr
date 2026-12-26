@@ -1,0 +1,140 @@
+{{define "toolbar"}}{{template "settings-toolbar" .}}{{end}}
+
+{{define "content"}}
+{{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if .Data.Saved}}<p class="notice" role="status">Saved.</p>{{end}}
+{{$media := .Data.Media}}
+<form id="settings-form" class="settings" method="post" action="{{.Base}}settings/media"{{if .Data.Error}} data-dirty{{end}}>
+
+  <fieldset class="group">
+    <h2>Naming</h2>
+    <div class="row">
+      <label for="replace">Replace Illegal Characters</label>
+      <div class="control check">
+        <input type="checkbox" id="replace" name="replace"{{if $media.ReplaceIllegal}} checked{{end}}>
+        <p>Replace illegal characters with lookalikes. If unchecked, Clipparr will remove them instead</p>
+      </div>
+    </div>
+    <div class="row">
+      <label for="colon">Colon Replacement</label>
+      <div class="control">
+        <select id="colon" name="colon">{{range .Data.Colons}}<option value="{{.ID}}"{{if eq .ID $media.Colon}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        <p>Change how Clipparr handles colons, when illegal characters are replaced</p>
+      </div>
+    </div>
+    <div class="row">
+      <label for="format">Standard File Format</label>
+      <div class="control wide">
+        <input id="format" class="mono" name="format" value="{{$media.Format}}" required autocomplete="off" spellcheck="false">
+        {{with .Data.Example}}<p>Example: {{.}}</p>{{end}}
+        <p>Tokens: {{range .Data.Tokens}}<code>{{.}}</code> {{end}}. Used for new downloads only. The library reads a title after the first " - " of a file name.</p>
+      </div>
+    </div>
+    <div class="row">
+      <span class="label">Artist Folder Format</span>
+      <div class="control"><p><code>{Artist}</code> — fixed: the library reads the artist from the folder.</p></div>
+    </div>
+  </fieldset>
+
+  <fieldset class="group advanced">
+    <h2>Folders</h2>
+    <div class="row advanced">
+      <label for="delete_empty">Delete empty folders</label>
+      <div class="control check">
+        <input type="checkbox" id="delete_empty" name="delete_empty"{{if $media.DeleteEmptyFolders}} checked{{end}}>
+        <p>Delete an artist folder left empty when a file is deleted</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="group advanced">
+    <h2>Importing</h2>
+    <div class="row advanced">
+      <label for="skip_space">Skip Free Space Check</label>
+      <div class="control check">
+        <input type="checkbox" id="skip_space" name="skip_space"{{if $media.SkipSpaceCheck}} checked{{end}}>
+        <p>Use when Clipparr is unable to detect the free space of your root folder</p>
+      </div>
+    </div>
+    <div class="row advanced">
+      <label for="minimum_free">Minimum Free Space</label>
+      <div class="control">
+        <span class="unit"><input type="number" id="minimum_free" name="minimum_free" min="0" value="{{$media.MinimumFreeMiB}}" required><span>MiB</span></span>
+        <p>Do not download if less than this is free</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="group">
+    <h2>File Management</h2>
+    <div class="row advanced">
+      <label for="analyse">Analyse video files</label>
+      <div class="control check">
+        <input type="checkbox" id="analyse" name="analyse"{{if $media.AnalyseFiles}} checked{{end}}>
+        <p>Read resolution, codecs and duration, and take poster frames, while scanning</p>
+      </div>
+    </div>
+    <div class="row advanced">
+      <label for="rescan">Rescan Library</label>
+      <div class="control">
+        <select id="rescan" name="rescan">{{range .Data.Rescans}}<option value="{{.ID}}"{{if eq .ID $media.Rescan}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        <p>Finds files added or removed by other apps</p>
+      </div>
+    </div>
+    <div class="row advanced">
+      <label for="file_date">Change File Date</label>
+      <div class="control">
+        <select id="file_date" name="file_date">{{range .Data.FileDates}}<option value="{{.ID}}"{{if eq .ID $media.FileDate}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        <p>Date given to a downloaded file</p>
+      </div>
+    </div>
+    <div class="row">
+      <label for="recycle_bin">Recycling Bin</label>
+      <div class="control">
+        <input id="recycle_bin" name="recycle_bin" value="{{$media.RecycleBin}}" autocomplete="off" spellcheck="false">
+        <p>Deleted files go here instead of being removed for good. In Docker the folder must be mounted</p>
+      </div>
+    </div>
+    <div class="row advanced">
+      <label for="recycle_days">Recycling Bin Cleanup</label>
+      <div class="control">
+        <span class="unit"><input type="number" id="recycle_days" name="recycle_days" min="0" max="3650" value="{{$media.RecycleDays}}" required><span>days</span></span>
+        <p>Remove recycled files older than this; 0 keeps them</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="group advanced">
+    <h2>Permissions</h2>
+    <div class="row advanced">
+      <label for="set_permissions">Set Permissions</label>
+      <div class="control check">
+        <input type="checkbox" id="set_permissions" name="set_permissions"{{if $media.SetPermissions}} checked{{end}}>
+        <p>Run chmod on imported files and the artist folders created for them</p>
+      </div>
+    </div>
+    <div class="row advanced">
+      <label for="folder_mode">chmod Folder</label>
+      <div class="control">
+        <input id="folder_mode" name="folder_mode" value="{{$media.FolderMode}}" inputmode="numeric" autocomplete="off">
+        <p>Octal. Files get the same without execute</p>
+      </div>
+    </div>
+    <div class="row advanced">
+      <label for="group">chown Group</label>
+      <div class="control">
+        <input id="group" name="group" value="{{$media.Group}}" autocomplete="off">
+        <p>Group name or ID; empty leaves it. The app must be a member</p>
+      </div>
+    </div>
+  </fieldset>
+</form>
+
+<fieldset class="group">
+  <h2>Root Folders</h2>
+  <table>
+    <thead><tr><th>Library</th><th>Path</th></tr></thead>
+    <tbody>{{range .Data.Folders}}<tr><td>{{.Label}}</td><td class="path">{{.Path}}</td></tr>{{end}}</tbody>
+  </table>
+</fieldset>
+{{end}}

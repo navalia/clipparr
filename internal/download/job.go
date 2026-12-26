@@ -35,6 +35,17 @@ type Request struct {
 	Channel     string        `json:"channel"`
 	Duration    time.Duration `json:"duration"`
 	Thumbnail   string        `json:"thumbnail_url"`
+	// UploadDate is yt-dlp's "20070305"; empty when unknown.
+	UploadDate string `json:"upload_date,omitempty"`
+}
+
+// Year returns the upload year, or 0 when unknown.
+func (r Request) Year() int {
+	date, err := time.Parse("20060102", r.UploadDate)
+	if err != nil {
+		return 0
+	}
+	return date.Year()
 }
 
 // Progress is only kept in memory: it means nothing after a restart.

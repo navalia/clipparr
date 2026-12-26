@@ -58,13 +58,16 @@ type infoDialog struct {
 	Title   string
 	Groups  []InfoGroup
 	Error   string
+	// Recycled says deletion can be undone by hand.
+	Recycled bool
 }
 
 type artistDialog struct {
-	Section section
-	Name    string
-	Entries []string
-	Error   string
+	Section  section
+	Name     string
+	Entries  []string
+	Error    string
+	Recycled bool
 }
 
 // Register adds the library's pages, images and rescan action to mux.
@@ -165,7 +168,7 @@ func (l *Library) registerDialogs(mux *http.ServeMux, shell *web.Shell, view *we
 	})
 	// The row's own button needs the confirmation only: the file is not read.
 	mux.HandleFunc("GET "+base+"/delete", func(w http.ResponseWriter, r *http.Request) {
-		found := infoDialog{Section: current, Title: "Delete file", Path: r.URL.Query().Get("path")}
+		found := infoDialog{Section: current, Title: "Delete file", Path: r.URL.Query().Get("path"), Recycled: l.media().RecycleBin != ""}
 		if _, known := l.item(current.Kind, found.Path); !known {
 			found.Path, found.Error = "", web.Sentence(ErrUnknown)
 		}
@@ -194,7 +197,7 @@ func (l *Library) registerDialogs(mux *http.ServeMux, shell *web.Shell, view *we
 }
 
 func (l *Library) info(r *http.Request, current section) infoDialog {
-	found := infoDialog{Section: current, Path: r.URL.Query().Get("path")}
+	found := infoDialog{Section: current, Path: r.URL.Query().Get("path"), Recycled: l.media().RecycleBin != ""}
 	item, known := l.item(current.Kind, found.Path)
 	if !known {
 		found.Title, found.Path, found.Error = "Media info", "", web.Sentence(ErrUnknown)
@@ -212,7 +215,7 @@ func (l *Library) info(r *http.Request, current section) infoDialog {
 }
 
 func (l *Library) artistDialog(current section, name string) artistDialog {
-	found := artistDialog{Section: current, Name: name}
+	found := artistDialog{Section: current, Name: name, Recycled: l.media().RecycleBin != ""}
 	dirs := l.artistDirs(current.Kind, name)
 	if len(dirs) == 0 {
 		found.Error = web.Sentence(ErrUnknown)

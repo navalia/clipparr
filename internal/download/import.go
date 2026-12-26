@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"clipparr/internal/library"
+	"clipparr/internal/settings"
 )
 
 // validate checks that the download is a whole video.
@@ -53,11 +54,50 @@ func targetTaken(target string) *Failure {
 	return &Failure{"target_exists", fmt.Sprintf("A file already exists at %s and is never overwritten. Change the title.", target), nil}
 }
 
+// attributes are what a new file is given besides its content.
+type attributes struct {
+	set                  bool
+	folderMode, fileMode os.FileMode
+	group                int // -1 leaves it.
+	date                 time.Time
+}
+
+func attributesFor(media settings.Media, uploaded string) (attributes, error) {
+	group, err := media.GroupID()
+	if err != nil {
+		return attributes{}, err
+	}
+	found := attributes{group: group}
+	found.folderMode, found.fileMode, found.set = media.Modes()
+	if date, err := time.Parse("20060102", uploaded); err == nil && media.FileDate == "upload" {
+		found.date = date.Add(12 * time.Hour) // Noon UTC is the same day nearly everywhere.
+	}
+	return found, nil
+}
+
+// apply gives name, inside root, its permissions, group and date.
+func (a attributes) apply(root *os.Root, name string, mode os.FileMode, dated bool) error {
+	if a.set {
+		if err := root.Chmod(name, mode); err != nil {
+			return err
+		}
+		if a.group >= 0 {
+			if err := root.Chown(name, -1, a.group); err != nil {
+				return err
+			}
+		}
+	}
+	if dated && !a.date.IsZero() {
+		return root.Chtimes(name, a.date, a.date)
+	}
+	return nil
+}
+
 // place copies source to relative inside folder without ever replacing a file.
 //
 // The copy has no video extension until it is complete, because other apps scan the library.
 // copied is told the size before the final name is given.
-func place(ctx context.Context, source, folder, relative, id string, copied func(size int64) error) (err error) {
+func place(ctx context.Context, source, folder, relative, id string, given attributes, copied func(size int64) error) (err error) {
 	target := filepath.Join(folder, relative)
 	root, err := os.OpenRoot(folder)
 	if err != nil {
@@ -73,6 +113,10 @@ func place(ctx context.Context, source, folder, relative, id string, copied func
 				_ = root.Remove(directory) // Ours and empty; anything inside keeps it.
 			}
 		}()
+		// Only a folder made here is changed; existing ones are left as they are.
+		if err := given.apply(root, directory, given.folderMode, false); err != nil {
+			return &Failure{"permissions", "Cannot set the permissions of " + filepath.Dir(target) + ". Check Settings.", err}
+		}
 	case !errors.Is(mkdirErr, fs.ErrExist):
 		return &Failure{"folder", "Cannot create the artist folder " + filepath.Dir(target) + ". Check its permissions.", mkdirErr}
 	}
@@ -102,6 +146,9 @@ func place(ctx context.Context, source, folder, relative, id string, copied func
 			code, message = "disk_full", "The library disk is full. Free some space and retry."
 		}
 		return &Failure{code, message, err}
+	}
+	if err := given.apply(root, partial, given.fileMode, true); err != nil {
+		return &Failure{"permissions", "Cannot set the permissions or date of " + target + ". Check Settings.", err}
 	}
 	if err := copied(size); err != nil {
 		return &Failure{"import", "Cannot record the import.", err}

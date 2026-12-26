@@ -1,0 +1,19 @@
+{{define "toolbar"}}{{template "settings-toolbar" .}}{{end}}
+
+{{define "content"}}
+{{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if .Data.Saved}}<p class="notice" role="status">Saved.</p>{{end}}
+{{$default := .Data.Default}}
+<form id="settings-form" class="settings" method="post" action="{{.Base}}settings/profiles">
+  <fieldset class="group">
+    <h2>Quality Profiles</h2>
+    <div class="row">
+      <label for="default">Default Profile</label>
+      <div class="control">
+        <select id="default" name="default">{{range .Data.Profiles}}<option value="{{.ID}}"{{if eq .ID $default}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        <p>Preselected when adding a video; it can be changed for each download</p>
+      </div>
+    </div>
+  </fieldset>
+</form>
+{{end}}

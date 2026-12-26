@@ -20,7 +20,6 @@ A self-hosted web app, in the style of Radarr and Sonarr, that downloads music v
 - Save files in the existing folder structure, with the existing naming.
 - Show a queue with live progress, a history, and the library already on disk.
 - Warn when a video is probably already in the library.
-- Ask Jellyfin to pick up new files.
 - Look and feel like the *arr apps.
 
 ### Not in v1
@@ -175,7 +174,7 @@ clipparr/
     ├── add/                  # URL parsing, search, video details, title parsing
     ├── download/             # queue, history, yt-dlp process, import step
     ├── library/              # scanner, naming, duplicate detection
-    ├── settings/             # settings, login, Jellyfin
+    ├── settings/             # settings.json and its pages
     ├── system/               # health, status, yt-dlp update
     └── web/                  # layout, static files, things two or more features use
 ```
@@ -219,7 +218,7 @@ queued → downloading → processing → importing → completed
 3. Validate the result with `ffprobe`: at least one video stream, one audio stream, and a duration close to the expected one.
 4. Copy it to the destination folder under a temporary name with a non-video extension: `.{jobId}.partial`.
 5. Give it the final name without ever replacing an existing file (for example `link()` and then `unlink()`, which fails if the target exists).
-6. Record it, delete the work folder, notify Jellyfin.
+6. Record it, delete the work folder. Jellyfin picks new files up by itself.
 
 Steps 4 and 5 exist because Jellyfin, ErsatzTV and Tunarr may scan at any moment and must never see a half-written video.
 
@@ -329,7 +328,7 @@ The reversed `Title - Artist` order is common. Use the channel name and the know
 | Where | Content |
 |---|---|
 | `{CONFIG_DIR}/jobs.json` | Queue and history: id, YouTube ID, kind (`video` or `concert`), artist, title, profile, status, progress, step, error code and detail, target path, source title, channel, duration, thumbnail URL, timestamps |
-| `{CONFIG_DIR}/settings.json` | Default profile, Jellyfin, minimum free space, user name, password hash, session key (mode `600`) |
+| `{CONFIG_DIR}/settings.json` | Media management, default profile, user name, password hash, session key (mode `600`) |
 | Memory | Library items: kind, artist, title, path, size, modification time, duration, resolution, codecs |
 
 - Write a file under a temporary name, then rename it over the old one. One owner per file.
@@ -338,7 +337,7 @@ The reversed `Title - Artist` order is common. Use the channel name and the know
 
 ### Routes
 
-The server returns HTML pages and fragments, not a JSON API. One page per entry in section 10, plus actions for search, resolve, path preview, add, cancel, retry, library scan, settings, Jellyfin test, yt-dlp update, login and logout.
+The server returns HTML pages and fragments, not a JSON API. One page per entry in section 10, plus actions for search, resolve, path preview, add, cancel, retry, library scan, settings, yt-dlp update, login and logout.
 
 - `GET /events`: Server-Sent Events for job and library changes
 - `GET /health`: container health check, no login needed
@@ -362,7 +361,6 @@ As in Radarr and Sonarr:
 - Validate every input on the server.
 - Build paths on the server only. After resolving them, check that they are still inside the right root folder, symlinks included.
 - Reject cross-origin requests that change something (`http.CrossOriginProtection`), so another website cannot trigger downloads from the browser.
-- Never send the Jellyfin key back to the browser; only say whether it is set.
 - Load YouTube thumbnails through a server proxy that only allows YouTube's image hosts, or directly from the browser. Do not fetch arbitrary URLs.
 
 ## 10. User interface
@@ -381,7 +379,7 @@ Layout and style must be identical to Radarr and Sonarr, with our own accent col
 - **Add New:** the link box and the interactive search, with the results table.
 - **Queue:** progress, speed, time left, cancel, retry.
 - **History:** result, date, target path, and the full error when a job failed.
-- **Settings:** root folders (read-only), default quality profile, Jellyfin, minimum free space, login.
+- **Settings**, laid out as in Radarr: Media Management (naming, empty folders, free space, file analysis, rescan, file date, recycling bin, permissions, root folders), Profiles (default quality), General (login).
 - **System:** versions, disk space, folder permissions, yt-dlp update, recent log lines.
 
 Library images: use `poster.jpg` or `folder.jpg` in the artist folder if present, otherwise a frame extracted with ffmpeg and cached in `{CONFIG_DIR}/cache`, with a placeholder until it exists. Do not write images into the library.
@@ -445,9 +443,9 @@ Login, Dockerfile, compose example, health check, first real run on the homelab.
 
 ### M5: Integration and polish
 
-Jellyfin refresh, Settings, System page, yt-dlp update, phone layout, clear error messages.
+Settings, System page, yt-dlp update, phone layout, clear error messages.
 
-**Done when:** a new file shows up in Jellyfin without a manual scan, and yt-dlp can be updated from the UI.
+**Done when:** yt-dlp can be updated from the UI.
 
 ### M6: Later, only if asked
 
@@ -525,13 +523,9 @@ At startup the app must check that `/config` and both library folders exist and 
 
 Turn off proxy buffering for `/events` (send `X-Accel-Buffering: no`), or live progress will not reach the browser through the reverse proxy.
 
-### Jellyfin
-
-After each completed download, ask Jellyfin to scan with `POST /Library/Refresh`. Check it against the installed Jellyfin version. No path mapping.
-
 ## 15. Rules that must not be broken
 
-1. Never overwrite, rename or move an existing library file. Delete one, or an artist folder, only when the user asks for it and confirms.
+1. Never overwrite, rename or move an existing library file. Delete one, or an artist folder, only when the user asks for it and confirms; with a recycling bin set, it is moved there.
 2. Never write a partial file with a video extension inside the library.
 3. Never mount or touch `albums/`.
 4. Never pass user input through a shell.

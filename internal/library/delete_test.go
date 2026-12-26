@@ -24,10 +24,6 @@ func TestDelete(t *testing.T) {
 	library := New(videos, concerts, t.TempDir())
 	library.scan(context.Background())
 	stale := library.Snapshot()
-	exists := func(path ...string) bool {
-		_, err := os.Lstat(filepath.Join(path...))
-		return err == nil
-	}
 
 	for _, path := range []string{"../x", "A/poster.jpg", "A", ""} {
 		if err := library.DeleteFile(Video, path); !errors.Is(err, ErrUnknown) {

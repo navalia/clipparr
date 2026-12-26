@@ -322,12 +322,8 @@ pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px;
 .card .logo { justify-content: center; width: auto; padding: 0; }
 .card h1 { margin: 0; text-align: center; font-size: 18px; }
 .stack { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
-.stack input, .settings select, .settings input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); }
+.stack input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); }
 .card .alert { margin: 0; }
-
-.settings { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
-.settings .field > span { width: 200px; }
-.settings p { color: var(--text-muted); }
 
 .icon-button { display: inline-flex; padding: 2px 6px; border-color: transparent; background: none; }
 .icon-button:hover { color: var(--accent); }
@@ -351,3 +347,27 @@ pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px;
 .icon-button.danger { border-color: transparent; color: var(--danger); }
 .icon-button.danger:hover { border-color: var(--danger); }
 .tool.danger, .tool.danger:hover:enabled { color: var(--danger); }
+
+.settings, fieldset.group { display: block; border: 0; }
+.group { margin-bottom: 36px; }
+.group h2 { margin-bottom: 20px; padding-bottom: 4px; border-bottom: 1px solid var(--text); font-size: 21px; font-weight: 300; }
+.row { display: flex; gap: 20px; margin-bottom: 20px; }
+.row > label, .row > .label { width: 250px; flex: none; padding-top: 6px; font-weight: 700; text-align: right; }
+.control { flex: 1; max-width: 530px; min-width: 0; }
+.control.wide { max-width: 890px; }
+.control input:not([type="checkbox"]), .control select { width: 100%; height: 35px; padding: 6px 16px; border: 1px solid var(--table-border); border-radius: 4px; background: var(--bg-elevated); color: var(--text); }
+.control p { margin-top: 6px; color: var(--text-muted); }
+.control.check { display: flex; align-items: flex-start; gap: 10px; max-width: none; padding-top: 6px; }
+.control.check p { margin-top: 0; }
+.control.check input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.control input.mono, code { font-family: ui-monospace, monospace; font-size: 13px; }
+.unit { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.row.advanced > label { color: var(--warning); }
+body:not(.show-advanced) .advanced { display: none; }
+.tool[aria-pressed="true"] { color: var(--accent); }
+
+@media (max-width: 700px) {
+  .row { flex-direction: column; gap: 4px; }
+  .row > label, .row > .label { width: auto; text-align: left; }
+  .control { max-width: none; }
+}

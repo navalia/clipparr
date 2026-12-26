@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"clipparr/internal/settings"
 	"clipparr/internal/web"
 )
 
@@ -46,7 +47,11 @@ func (b *browser) do(method, path string, form url.Values, headers ...string) *h
 
 func open(t *testing.T, folder string) http.Handler {
 	t.Helper()
-	feature, err := Open(folder)
+	store, err := settings.Open(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	feature, err := Open(store)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,9 +117,9 @@ func TestLogin(t *testing.T) {
 	// A change needs the current password, and signs out other browsers.
 	other := *app
 	change := url.Values{"user": {"me"}, "password": {"new"}, "repeated": {"new"}, "current": {"wrong"}, "required": {"remote"}}
-	says(app.do("POST", "/settings/login", change), "current password is wrong")
+	says(app.do("POST", "/settings/general", change), "current password is wrong")
 	change.Set("current", "secret")
-	status(app.do("POST", "/settings/login", change), http.StatusSeeOther, "/settings?saved")
+	status(app.do("POST", "/settings/general", change), http.StatusSeeOther, "/settings/general?saved")
 	if app.cookie.MaxAge <= 0 {
 		t.Error("Remember me was lost")
 	}
@@ -171,7 +176,7 @@ func TestDamagedSettingsStopTheStart(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(folder, "settings.json"), []byte("{"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Open(folder); err == nil {
+	if _, err := settings.Open(folder); err == nil {
 		t.Error("a damaged file was accepted")
 	}
 }

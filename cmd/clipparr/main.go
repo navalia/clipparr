@@ -18,6 +18,7 @@ import (
 	"clipparr/internal/auth"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
+	"clipparr/internal/settings"
 	"clipparr/internal/system"
 )
 
@@ -46,7 +47,11 @@ func run() error {
 	for _, problem := range check() {
 		slog.Error("folder", "problem", problem)
 	}
-	login, err := auth.Open(folders[2])
+	store, err := settings.Open(folders[2])
+	if err != nil {
+		return fmt.Errorf("open the settings: %w", err)
+	}
+	login, err := auth.Open(store)
 	if err != nil {
 		return fmt.Errorf("open the account: %w", err)
 	}
@@ -54,13 +59,14 @@ func run() error {
 	ytdlp, cookies := os.Getenv("YTDLP_PATH"), filepath.Join(folders[2], "cookies.txt")
 	queue, err := download.Open(download.Options{
 		ConfigDir: folders[2], YtDlp: ytdlp, Cookies: cookies, Folder: videos.Folder, Imported: videos.Rescan,
+		Media: store.Media,
 	})
 	if err != nil {
 		return fmt.Errorf("open the download queue: %w", err)
 	}
 	youtube := add.NewYouTube(ytdlp)
 	youtube.Cookies = cookies
-	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, login, check)
+	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, store, login, check)
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}

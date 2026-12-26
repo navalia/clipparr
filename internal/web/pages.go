@@ -32,7 +32,11 @@ var navigation = []navItem{
 		{Label: "Queue", Path: "activity/queue"},
 		{Label: "History", Path: "activity/history"},
 	}},
-	{Label: "Settings", Icon: "settings", Path: "settings", Section: "settings"},
+	{Label: "Settings", Icon: "settings", Path: "settings/media", Section: "settings", Children: []navItem{
+		{Label: "Media Management", Path: "settings/media"},
+		{Label: "Profiles", Path: "settings/profiles"},
+		{Label: "General", Path: "settings/general"},
+	}},
 	{Label: "System", Icon: "system", Path: "system", Section: "system"},
 }
 

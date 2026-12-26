@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"path"
 	"slices"
 	"strings"
 )
@@ -51,7 +52,8 @@ func (l *Library) artistDirs(kind Kind, name string) []string {
 	return dirs
 }
 
-// DeleteFile removes one video for good. Its artist folder stays, even when empty.
+// DeleteFile removes one video, to the recycling bin when there is one. Its artist folder
+// stays, unless empty folders are to be deleted.
 //
 // It returns ErrUnknown when the last scan did not find the file.
 func (l *Library) DeleteFile(kind Kind, relative string) error {
@@ -66,15 +68,31 @@ func (l *Library) DeleteFile(kind Kind, relative string) error {
 	if info, err := root.Lstat(relative); err == nil && info.IsDir() {
 		return fmt.Errorf("%s is a folder, not a video", relative)
 	}
-	if err := root.Remove(relative); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := l.discard(root, kind, relative); err != nil {
 		return fmt.Errorf("delete %s: %w", relative, err)
 	}
 	slog.Info("deleted a file", "kind", kind, "path", relative)
 	l.forget(kind, relative)
+	l.removeIfEmpty(root, kind, path.Dir(relative))
 	return nil
 }
 
-// DeleteArtist removes an artist's folder of one kind, with everything inside, for good.
+func (l *Library) removeIfEmpty(root *os.Root, kind Kind, dir string) {
+	if !l.media().DeleteEmptyFolders || dir == "." || (l.busy != nil && l.busy(kind, dir)) {
+		return
+	}
+	// A link would be removed even when its target is full.
+	if info, err := root.Lstat(dir); err != nil || !info.IsDir() {
+		return
+	}
+	// Removing a folder that holds anything fails, which keeps it.
+	if err := root.Remove(dir); err == nil {
+		l.forget(kind, dir)
+	}
+}
+
+// DeleteArtist removes an artist's folder of one kind, with everything inside, to the
+// recycling bin when there is one.
 //
 // It returns ErrUnknown when the last scan did not find the artist, and ErrBusy while a
 // download is about to write there.
@@ -98,7 +116,7 @@ func (l *Library) DeleteArtist(kind Kind, name string) error {
 		if dir == "" || hidden(dir) || strings.Contains(dir, "/") {
 			return fmt.Errorf("%q is not an artist folder", dir)
 		}
-		if err := root.RemoveAll(dir); err != nil {
+		if err := l.discard(root, kind, dir); err != nil {
 			return fmt.Errorf("delete the folder %s: %w", dir, err)
 		}
 		slog.Info("deleted an artist folder", "kind", kind, "folder", dir)

@@ -14,6 +14,7 @@ import (
 
 	"clipparr/internal/download"
 	"clipparr/internal/library"
+	"clipparr/internal/settings"
 	"clipparr/internal/web"
 )
 
@@ -25,6 +26,7 @@ type Add struct {
 	youtube YouTube
 	library *library.Library
 	queue   *download.Queue
+	store   *settings.Store
 
 	// resolved keeps what the dialog was built from, so the browser does not send it back.
 	mutex    sync.Mutex
@@ -34,8 +36,8 @@ type Add struct {
 }
 
 // New returns the Add New feature.
-func New(youtube YouTube, videos *library.Library, queue *download.Queue) *Add {
-	return &Add{youtube: youtube, library: videos, queue: queue, resolved: map[string]details{}}
+func New(youtube YouTube, videos *library.Library, queue *download.Queue, store *settings.Store) *Add {
+	return &Add{youtube: youtube, library: videos, queue: queue, store: store, resolved: map[string]details{}}
 }
 
 type addPage struct {
@@ -85,6 +87,7 @@ type dialog struct {
 	Suggestion suggestion
 	Artists    []string
 	Profiles   []download.Profile
+	Default    string
 	Preview    preview
 }
 
@@ -239,6 +242,7 @@ func (a *Add) resolve(r *http.Request) dialog {
 		Suggestion: suggested,
 		Artists:    artists,
 		Profiles:   download.Profiles,
+		Default:    a.store.Profile(),
 		Preview:    a.preview(id, suggested),
 	}
 }
@@ -266,6 +270,7 @@ func (a *Add) enqueue(r *http.Request) error {
 		Channel:     video.Channel,
 		Duration:    time.Duration(video.Duration * float64(time.Second)),
 		Thumbnail:   safeThumbnail(video.Thumbnail),
+		UploadDate:  video.UploadDate,
 	})
 }
 
@@ -297,7 +302,9 @@ func (a *Add) preview(id string, chosen suggestion) preview {
 	if chosen.Kind != library.Video && chosen.Kind != library.Concert {
 		return preview{Problem: "Choose Music video or Concert."}
 	}
-	relative, err := library.RelativePath(chosen.Artist, chosen.Title, download.Extension)
+	video, _ := a.recall(id) // A forgotten video only lacks its year here.
+	year := download.Request{UploadDate: video.UploadDate}.Year()
+	relative, err := library.RelativePath(a.store.Media().Naming, chosen.Artist, chosen.Title, year, download.Extension)
 	if errors.Is(err, library.ErrEmptyName) {
 		return preview{Problem: "Artist and title need at least one character other than dots."}
 	}
