@@ -76,3 +76,41 @@ if (settings && save) {
   settings.addEventListener("invalid", () => document.body.classList.add("show-advanced"), true);
   refresh();
 }
+
+// Add New: the dialog opens at once with placeholders, and the answer replaces them.
+const addDialog = document.getElementById("add-dialog");
+if (addDialog) {
+  const content = document.getElementById("add-content");
+  const loading = document.getElementById("add-loading");
+  const open = () => {
+    content.replaceChildren(loading.content.cloneNode(true));
+    if (!addDialog.open) addDialog.showModal();
+  };
+  // Removing the content also stops the preview, which would play on behind a closed dialog.
+  addDialog.addEventListener("close", () => content.replaceChildren());
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-open-add]")) open();
+  });
+  // A pasted link opens it without a click.
+  if (document.querySelector("[data-open-add][data-auto]")) open();
+  for (const name of ["htmx:responseError", "htmx:sendError"]) {
+    document.addEventListener(name, (event) => {
+      if (!event.detail.elt.matches("[data-open-add]")) return;
+      const failed = document.createElement("div");
+      failed.className = "modal-body";
+      failed.innerHTML = '<p class="alert" role="alert">Clipparr did not answer. Check that it is running, then try again.</p>';
+      content.querySelector(".modal-body")?.replaceWith(failed);
+      content.querySelector("h2").textContent = "Add video";
+    });
+  }
+}
+
+// Switching between Music video and Concert searches again at once.
+const addSearch = document.querySelector(".add-search");
+if (addSearch) {
+  addSearch.addEventListener("change", (event) => {
+    const query = addSearch.elements.q.value.trim();
+    // A link does not depend on the type: sending it again would only reopen the dialog.
+    if (event.target.name === "kind" && query && !/youtu\.?be/i.test(query)) addSearch.requestSubmit();
+  });
+}

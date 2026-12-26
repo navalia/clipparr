@@ -154,13 +154,13 @@ func TestDialog(t *testing.T) {
 		}
 	}
 	link := url.QueryEscape("https://youtu.be/kXYiU_JCYtU")
-	expect(get("/add?q="+link), `hx-get="/add/resolve?q=`)
+	expect(get("/add?q="+link), `hx-get="/add/resolve?q=`, `id="add-dialog"`, `id="add-loading"`)
 	expect(get("/add?q=numb&kind=concert"), `hx-get="/add/search?q=numb&kind=concert"`)
 	expect(get("/add?q="+url.QueryEscape("Simon & Garfunkel #1+2")), `q=Simon&#43;%26&#43;Garfunkel&#43;%231%2B2&kind=video`)
 	expect(get("/add/search?q=numb&kind=video"), "In library", "2.9B", "3:08", "7clouds", "kind=video")
 	expect(get("/add/search?q=botcheck"), "not a bot")
 	expect(get("/add/resolve?q="+link+"&kind=concert"), `value="concert" checked`)
-	expect(get("/add/resolve?q="+link), `value="Linkin Park"`, `value="Numb"`, "already exists", "3:07")
+	expect(get("/add/resolve?q="+link), `value="Linkin Park"`, "youtube-nocookie.com/embed/kXYiU_JCYtU", `value="Numb"`, "already exists", "3:07")
 	expect(get("/add/preview?kind=concert&artist=Linkin+Park&title=Numb"), "Probably already in the library")
 	expect(get("/add/preview?kind=video&artist=..&title=x"), "other than dots")
 

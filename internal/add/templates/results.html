@@ -4,8 +4,6 @@
 {{else if not .Data.Rows}}
 <p class="empty">YouTube found nothing. Try other words.</p>
 {{else}}
-<div id="dialog-host"></div>
-<p id="reading" class="reading" role="status">Reading the video details…</p>
 <table class="results">
   <thead>
     <tr><th><span class="hidden">Thumbnail</span></th><th>Title</th><th>Channel</th><th>Duration</th><th>Views</th><th>Status</th><th><span class="hidden">Action</span></th></tr>
@@ -24,9 +22,9 @@
         {{with .Live}}<span class="badge">{{.}}</span>{{end}}
       </td>
       <td class="action">
-        <button type="button" class="button" aria-label="Add {{.Title}}" title="Add"
-                hx-get="{{$.Base}}add/resolve?q={{urlquery .URL}}&kind={{$.Data.Kind}}" hx-target="#dialog-host"
-                hx-indicator="#reading" hx-sync="#dialog-host:replace" hx-disabled-elt="this">+</button>
+        <button type="button" class="button" aria-label="Add {{.Title}}" title="Add" data-open-add
+                hx-get="{{$.Base}}add/resolve?q={{urlquery .URL}}&kind={{$.Data.Kind}}" hx-target="#add-content"
+                hx-sync="#add-dialog:replace">+</button>
       </td>
     </tr>
     {{end}}

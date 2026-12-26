@@ -230,15 +230,6 @@ input, select, button { font-family: inherit; font-size: 14px; }
 .button.primary { border-color: var(--accent-fill); background: var(--accent-fill); }
 .button:disabled { opacity: 0.5; cursor: default; }
 
-.field input,
-.field select {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--text);
-}
-
 .modal {
   width: min(720px, 94vw);
   max-height: 90vh;
@@ -257,17 +248,9 @@ input, select, button { font-family: inherit; font-size: 14px; }
 .modal-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 30px; }
 .close { border: 0; background: none; color: var(--text); font-size: 24px; cursor: pointer; }
 
-.video { display: flex; gap: 16px; color: var(--text-muted); }
-.video img { width: 200px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; }
-
-fieldset { display: flex; gap: 20px; border: 0; }
-legend { float: left; width: 90px; font-weight: 700; }
-.field { display: flex; align-items: center; }
-.field > span { width: 90px; flex: none; font-weight: 700; }
-.field input, .field select { flex: 1; min-width: 0; }
-
 .path { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 13px; color: var(--text-muted); }
 #preview .alert { margin: 8px 0 0; }
+#preview:empty { display: none; }
 
 .badge { margin-left: auto; padding: 0 7px; border-radius: 4px; background: var(--accent-fill); color: var(--text); font-size: 11px; }
 .badge:empty { display: none; }
@@ -309,8 +292,6 @@ pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px;
 .results .length, .results .views, .results .state { white-space: nowrap; }
 .results .badge { display: inline-block; margin: 0 4px 0 0; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.reading { display: none; position: fixed; right: 20px; bottom: 20px; z-index: 3; padding: 10px 14px; border: 1px solid var(--info); border-radius: 4px; background: var(--bg-raised); }
-.reading.htmx-request { display: block; }
 
 @media (max-width: 700px) {
   .results thead { display: none; }
@@ -336,7 +317,7 @@ pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px;
 .card .logo { justify-content: center; width: auto; padding: 0; }
 .card h1 { margin: 0; text-align: center; font-size: 18px; }
 .stack { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
-.stack input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); }
+.stack input, .stack select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); }
 .card .alert { margin: 0; }
 
 .icon-button { display: inline-flex; padding: 2px 6px; border-color: transparent; background: none; }
@@ -384,4 +365,28 @@ body:not(.show-advanced) .advanced { display: none; }
   .row { flex-direction: column; gap: 4px; }
   .row > label, .row > .label { width: auto; text-align: left; }
   .control { max-width: none; }
+}
+
+#add-dialog { width: min(640px, 94vw); }
+#add-dialog .modal-header h2 { display: flex; align-items: center; gap: 10px; }
+#add-dialog .modal-footer { position: sticky; bottom: 0; background: var(--bg-elevated); }
+#add-dialog .modal-footer .button { padding: 8px 22px; }
+#add-dialog .stack input, #add-dialog .stack select { height: 40px; font-weight: 400; }
+#add-dialog .segmented { align-self: stretch; }
+#add-dialog .segmented label { flex: 1; text-align: center; }
+.player { display: block; flex: none; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 4px; background: #000; }
+.source-title { font-weight: 700; overflow-wrap: anywhere; }
+.muted { color: var(--text-muted); }
+.target { padding: 10px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); }
+
+.spinner { width: 18px; height: 18px; flex: none; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.shimmer { flex: none; border-radius: 4px; background: linear-gradient(90deg, var(--bg-raised) 25%, var(--border) 50%, var(--bg-raised) 75%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+.shimmer.line { width: 75%; height: 16px; }
+.shimmer.short { width: 40%; }
+.shimmer.field-box { height: 40px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .shimmer { animation: none; }
 }

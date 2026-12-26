@@ -15,9 +15,8 @@
 </form>
 {{with .Data.Message}}<p class="alert" role="alert">{{.}}</p>{{end}}
 {{if .Data.Resolve}}
-<div hx-get="{{.Base}}add/resolve?q={{urlquery .Data.Query}}" hx-trigger="load" hx-swap="outerHTML">
-  <p class="notice" role="status">Reading the video details…</p>
-</div>
+<p class="hint"><button type="button" class="button" data-open-add data-auto hx-get="{{.Base}}add/resolve?q={{urlquery .Data.Query}}"
+    hx-trigger="load, click" hx-target="#add-content" hx-sync="#add-dialog:replace">Review this video</button></p>
 {{else if .Data.Search}}
 <div hx-get="{{.Base}}add/search?q={{urlquery .Data.Query}}&kind={{.Data.Kind}}" hx-trigger="load" hx-swap="outerHTML">
   <p class="notice" role="status">Searching YouTube…</p>
@@ -25,4 +24,24 @@
 {{else if not .Data.Query}}
 <p class="empty hint">Search for a video, or paste its link, to review it before downloading.</p>
 {{end}}
+
+<dialog class="modal" id="add-dialog" aria-labelledby="add-title">
+  <div id="add-content"></div>
+</dialog>
+
+<template id="add-loading">
+  <div class="modal-header">
+    <h2 id="add-title"><span class="spinner" aria-hidden="true"></span> Reading the video…</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  <div class="modal-body" role="status" aria-label="Reading the video details">
+    <div class="shimmer player"></div>
+    <div class="shimmer line"></div>
+    <div class="shimmer line short"></div>
+    <div class="shimmer field-box"></div>
+    <div class="shimmer field-box"></div>
+    <div class="shimmer field-box"></div>
+  </div>
+  <div class="modal-footer"><span></span><button class="button primary" disabled>Download</button></div>
+</template>
 {{end}}

@@ -76,10 +76,8 @@ type preview struct {
 }
 
 type dialog struct {
-	ID    string
-	Error string
-	// Modal shows the error over the results table, where an inline one could be off screen.
-	Modal      bool
+	ID         string
+	Error      string
 	VideoTitle string
 	Channel    string
 	Duration   string
@@ -220,12 +218,12 @@ func (a *Add) resolve(r *http.Request) dialog {
 	fromSearch := kind != ""
 	id, err := parseLink(r.URL.Query().Get("q"))
 	if err != nil {
-		return dialog{Error: web.Sentence(err), Modal: fromSearch}
+		return dialog{Error: web.Sentence(err)}
 	}
 	video, err := a.youtube.details(r.Context(), id)
 	if err != nil {
 		slog.Warn("resolve link", "video", id, "error", err)
-		return dialog{Error: message(err), Modal: fromSearch}
+		return dialog{Error: message(err)}
 	}
 	a.remember(video)
 	artists := a.library.Snapshot().Artists()
