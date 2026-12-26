@@ -1,7 +1,7 @@
 {{define "toolbar"}}
 <a class="tool" href="{{.Base}}library/{{.Data.Section.Slug}}">{{template "icon" "back"}}<span>{{.Data.Section.Title}}</span></a>
 <span class="spacer"></span>
-<button type="button" class="tool" hx-get="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/delete" hx-target="#dialog-host">{{template "icon" "delete"}}<span>Delete artist</span></button>
+<button type="button" class="tool danger" hx-get="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/delete" hx-target="#dialog-host">{{template "icon" "delete"}}<span>Delete artist</span></button>
 {{end}}
 
 {{define "content"}}
@@ -10,7 +10,7 @@
 <div id="dialog-host"></div>
 {{if not .Data.Items}}<p class="empty">This folder holds no videos.</p>{{else}}
 <table>
-  <thead><tr><th>Title</th><th>Resolution</th><th>Codec</th><th>Size</th><th>Duration</th><th><span class="hidden">Media info</span></th></tr></thead>
+  <thead><tr><th>Title</th><th>Resolution</th><th>Codec</th><th>Size</th><th>Duration</th><th><span class="hidden">Actions</span></th></tr></thead>
   <tbody>
     {{range .Data.Items}}
     <tr>
@@ -19,8 +19,10 @@
       <td>{{if .Media.VideoCodec}}{{.Media.VideoCodec}}{{with .Media.AudioCodec}} / {{.}}{{end}}{{else}}–{{end}}</td>
       <td>{{size .Size}}</td>
       <td>{{duration .Media.Duration}}</td>
-      <td><button type="button" class="button icon-button" title="Media info" aria-label="Media info of {{.Title}}"
-                  hx-get="{{$.Base}}library/{{$.Data.Section.Slug}}/info?path={{urlquery .Path}}" hx-target="#dialog-host">{{template "icon" "info"}}</button></td>
+      <td class="row-actions"><button type="button" class="button icon-button" title="Media info" aria-label="Media info of {{.Title}}"
+                  hx-get="{{$.Base}}library/{{$.Data.Section.Slug}}/info?path={{urlquery .Path}}" hx-target="#dialog-host">{{template "icon" "info"}}</button>
+        <button type="button" class="button icon-button danger" title="Delete file" aria-label="Delete {{.Title}}"
+                hx-get="{{$.Base}}library/{{$.Data.Section.Slug}}/delete?path={{urlquery .Path}}" hx-target="#dialog-host">{{template "icon" "delete"}}</button></td>
     </tr>
     {{end}}
   </tbody>

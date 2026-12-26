@@ -163,6 +163,14 @@ func (l *Library) registerDialogs(mux *http.ServeMux, shell *web.Shell, view *we
 	mux.HandleFunc("GET "+base+"/info/confirm", func(w http.ResponseWriter, r *http.Request) {
 		view.Fragment(w, "confirm-file", l.info(r, current))
 	})
+	// The row's own button needs the confirmation only: the file is not read.
+	mux.HandleFunc("GET "+base+"/delete", func(w http.ResponseWriter, r *http.Request) {
+		found := infoDialog{Section: current, Title: "Delete file", Path: r.URL.Query().Get("path")}
+		if _, known := l.item(current.Kind, found.Path); !known {
+			found.Path, found.Error = "", web.Sentence(ErrUnknown)
+		}
+		view.Fragment(w, "file-delete", found)
+	})
 	mux.HandleFunc("POST "+base+"/delete", func(w http.ResponseWriter, r *http.Request) {
 		item, _ := l.item(current.Kind, r.PostFormValue("path"))
 		if err := l.DeleteFile(current.Kind, r.PostFormValue("path")); err != nil {

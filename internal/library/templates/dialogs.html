@@ -23,6 +23,16 @@
 </dialog>
 {{end}}
 
+{{define "file-delete"}}
+<dialog class="modal" data-modal aria-labelledby="delete-title">
+  <div class="modal-header">
+    <h2 id="delete-title">{{.Data.Title}}</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  {{template "confirm-file" .}}
+</dialog>
+{{end}}
+
 {{define "confirm-file"}}
 <div class="modal-footer confirm" id="info-footer">
   {{if .Data.Path}}
