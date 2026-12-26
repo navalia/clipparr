@@ -9,10 +9,11 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
-	"clipparr/internal/web"
+	"clipparr/internal/library"
 )
 
 const defaultPort = "7979"
@@ -29,7 +30,12 @@ func run() error {
 	if port == "" {
 		port = defaultPort
 	}
-	handler, err := web.NewHandler(os.Getenv("BASE_PATH"))
+	folders, err := requiredEnv("VIDEOS_DIR", "CONCERTS_DIR", "CONFIG_DIR")
+	if err != nil {
+		return err
+	}
+	videos := library.New(folders[0], folders[1], filepath.Join(folders[2], "cache"))
+	handler, err := newHandler(os.Getenv("BASE_PATH"), videos)
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}
@@ -37,6 +43,7 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go videos.Run(ctx)
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServe() }()
 	slog.Info("listening", "port", port)
@@ -53,4 +60,16 @@ func run() error {
 		return fmt.Errorf("shut down server: %w", err)
 	}
 	return nil
+}
+
+// requiredEnv returns the values of the named variables. There are no defaults:
+// a wrong folder is worse than not starting.
+func requiredEnv(names ...string) ([]string, error) {
+	values := make([]string, len(names))
+	for index, name := range names {
+		if values[index] = os.Getenv(name); values[index] == "" {
+			return nil, fmt.Errorf("environment variable %s is not set; point it at a folder", name)
+		}
+	}
+	return values, nil
 }

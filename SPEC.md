@@ -143,6 +143,7 @@ find /srv/media/music/videos /srv/media/music/concerts -type d -exec ls -ldn {} 
 | Script and style | Small hand-written JavaScript and CSS, no UI kit | Dialogs, drawer and menus |
 | Storage | JSON files in `CONFIG_DIR` | One user, little data, no database |
 | Live updates | Server-Sent Events | Updates only flow from server to browser |
+| Text | `golang.org/x/text` | Unicode NFC and accent-insensitive comparison |
 | Tests and lint | `go test`, `go vet`, `gofmt` | Included with Go |
 | Download engine | `yt-dlp`, `ffmpeg` and Deno as child processes | |
 
@@ -383,7 +384,7 @@ Layout and style must be identical to Radarr and Sonarr, with our own accent col
 - **Settings:** root folders (read-only), default quality profile, Jellyfin, minimum free space, login.
 - **System:** versions, disk space, folder permissions, yt-dlp update, recent log lines.
 
-Library images: use `poster.jpg` or `folder.jpg` in the artist folder if present, otherwise a placeholder. Frames extracted with ffmpeg come later (M6). Do not write images into the library.
+Library images: use `poster.jpg` or `folder.jpg` in the artist folder if present, otherwise a frame extracted with ffmpeg and cached in `{CONFIG_DIR}/cache`, with a placeholder until it exists. Do not write images into the library.
 
 ### Theme
 
@@ -420,15 +421,15 @@ Login ships before the first deploy: it is part of M4.
 
 ### M1: Library
 
-Naming, title parsing, scanner, Library pages, and a script that creates a sample library with small generated videos named as in section 4.
+Naming, scanner, poster images, Library pages, and a script that creates a sample library with small generated videos named as in section 4.
 
-**Done when:** the sample library appears with correct artists and titles, every parsing test passes, and a scan never writes to the library folders.
+**Done when:** the sample library appears with correct artists and titles, tests pass, and a scan never writes to the library folders.
 
 ### M2: Link to file
 
-Resolve a link, Add dialog, queue, download, import, live progress, history, cancel, retry, restart recovery.
+Title parsing, resolve a link, Add dialog, queue, download, import, live progress, history, cancel, retry, restart recovery.
 
-**Done when:** a pasted link ends as a correctly named file; an existing target is never overwritten; cancelling leaves no files behind; restarting the server during a download recovers the job.
+**Done when:** every parsing test passes; a pasted link ends as a correctly named file; an existing target is never overwritten; cancelling leaves no files behind; restarting the server during a download recovers the job.
 
 ### M3: Interactive search
 
@@ -450,7 +451,7 @@ Jellyfin refresh, Settings, System page, yt-dlp update, phone layout, clear erro
 
 ### M6: Later, only if asked
 
-Frames extracted as library images, playlist links with a selection list, NFO files, artist artwork, following a channel, subtitles.
+Playlist links with a selection list, NFO files, artist artwork, following a channel, subtitles.
 
 ## 12. Testing
 

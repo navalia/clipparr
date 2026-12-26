@@ -1,18 +1,16 @@
 package web
 
-// page is one empty screen of the app shell.
-type page struct {
-	Path    string
-	Title   string
-	Section string
-	Empty   string
-	Actions []action
-}
-
 // action is a toolbar button.
 type action struct {
 	Label string
 	Icon  string
+}
+
+// placeholderScreen is a screen whose feature is not built yet.
+type placeholderScreen struct {
+	page    Page
+	empty   string
+	actions []action
 }
 
 // navItem is a sidebar entry; its children show while its section is active.
@@ -38,14 +36,10 @@ var navigation = []navItem{
 	{Label: "System", Icon: "system", Path: "system", Section: "system"},
 }
 
-var libraryActions = []action{{"Rescan", "refresh"}, {"Sort", "sort"}, {"Filter", "filter"}}
-
-var pages = []page{
-	{Path: "library/videos", Title: "Music Videos", Section: "library", Empty: "No music videos yet.", Actions: libraryActions},
-	{Path: "library/concerts", Title: "Concerts", Section: "library", Empty: "No concerts yet.", Actions: libraryActions},
-	{Path: "add", Title: "Add New", Section: "add", Empty: "Paste a link or search YouTube."},
-	{Path: "activity/queue", Title: "Queue", Section: "activity", Empty: "The queue is empty.", Actions: []action{{"Refresh", "refresh"}}},
-	{Path: "activity/history", Title: "History", Section: "activity", Empty: "No history yet.", Actions: []action{{"Refresh", "refresh"}}},
-	{Path: "settings", Title: "Settings", Section: "settings", Empty: "Nothing to configure yet.", Actions: []action{{"Save Changes", "save"}}},
-	{Path: "system", Title: "System", Section: "system", Empty: "No system information yet.", Actions: []action{{"Refresh", "refresh"}}},
+var placeholders = []placeholderScreen{
+	{Page{"Add New", "add", "add"}, "Paste a link or search YouTube.", nil},
+	{Page{"Queue", "activity", "activity/queue"}, "The queue is empty.", []action{{"Refresh", "refresh"}}},
+	{Page{"History", "activity", "activity/history"}, "No history yet.", []action{{"Refresh", "refresh"}}},
+	{Page{"Settings", "settings", "settings"}, "Nothing to configure yet.", []action{{"Save Changes", "save"}}},
+	{Page{"System", "system", "system"}, "No system information yet.", []action{{"Refresh", "refresh"}}},
 }

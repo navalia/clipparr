@@ -1,0 +1,22 @@
+{{define "toolbar"}}
+<a class="tool" href="{{.Base}}library/{{.Data.Section.Slug}}">{{template "icon" "back"}}<span>{{.Data.Section.Title}}</span></a>
+{{end}}
+
+{{define "content"}}
+<h1>{{.Data.Name}}</h1>
+{{if .Data.Scanning}}<p class="notice">Scanning the library. Reload to see the latest results.</p>{{end}}
+<table>
+  <thead><tr><th>Title</th><th>Resolution</th><th>Codec</th><th>Size</th><th>Duration</th></tr></thead>
+  <tbody>
+    {{range .Data.Items}}
+    <tr>
+      <td>{{.Title}}</td>
+      <td>{{if .Media.Height}}{{.Media.Width}}×{{.Media.Height}}{{else}}–{{end}}</td>
+      <td>{{if .Media.VideoCodec}}{{.Media.VideoCodec}}{{with .Media.AudioCodec}} / {{.}}{{end}}{{else}}–{{end}}</td>
+      <td>{{size .Size}}</td>
+      <td>{{duration .Media.Duration}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}

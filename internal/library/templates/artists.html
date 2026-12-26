@@ -1,0 +1,63 @@
+{{define "toolbar"}}
+<form method="post" action="{{.Base}}library/scan">
+  <input type="hidden" name="from" value="{{.Data.Section.Slug}}">
+  <button class="tool">{{template "icon" "refresh"}}<span>Rescan</span></button>
+</form>
+<span class="spacer"></span>
+<details class="menu">
+  <summary class="tool">{{template "icon" "view"}}<span>View</span></summary>
+  <div class="menu-panel">
+    {{range .Data.Views}}<a href="{{.Link}}"{{if .Active}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+  </div>
+</details>
+<details class="menu">
+  <summary class="tool">{{template "icon" "sort"}}<span>Sort</span></summary>
+  <div class="menu-panel">
+    {{range .Data.Sorts}}<a href="{{.Link}}"{{if .Active}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+  </div>
+</details>
+<details class="menu">
+  <summary class="tool{{if .Data.Query.Filter}} on{{end}}">{{template "icon" "filter"}}<span>Filter</span></summary>
+  <form class="menu-panel">
+    <input type="hidden" name="view" value="{{.Data.Query.View}}">
+    <input type="hidden" name="sort" value="{{.Data.Query.Sort}}">
+    <input type="search" name="q" value="{{.Data.Query.Filter}}" placeholder="Artist or title" aria-label="Filter by name">
+    <button>Apply</button>
+  </form>
+</details>
+{{end}}
+
+{{define "content"}}
+{{$base := .Base}}{{$slug := .Data.Section.Slug}}{{$noun := .Data.Section.Noun}}
+{{with .Data.Problem}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if .Data.Scanning}}<p class="notice">Scanning the library. Reload to see the latest results.</p>{{end}}
+{{if not .Data.Artists}}
+  <p class="empty">{{if .Data.Query.Filter}}Nothing matches “{{.Data.Query.Filter}}”.{{else}}Nothing here yet.{{end}}</p>
+{{else if eq .Data.Query.View "table"}}
+  <table>
+    <thead><tr><th>Artist</th><th>Files</th><th>Size</th><th>Last added</th></tr></thead>
+    <tbody>
+      {{range .Data.Artists}}
+      <tr>
+        <td><a class="link" href="{{$base}}library/{{$slug}}/artist/{{segment .Name}}">{{.Name}}</a></td>
+        <td>{{.Count}}</td>
+        <td>{{size .Size}}</td>
+        <td>{{.Added.Format "2 Jan 2006"}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+{{else}}
+  <ul class="posters">
+    {{range .Data.Artists}}
+    <li>
+      <a href="{{$base}}library/{{$slug}}/artist/{{segment .Name}}">
+        <span class="poster">{{template "icon" "library"}}<img src="{{$base}}library/{{$slug}}/poster/{{segment .Name}}" alt=""></span>
+        <span class="poster-name">{{.Name}}</span>
+        <span class="poster-count">{{plural .Count $noun}}</span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+{{end}}
+{{end}}

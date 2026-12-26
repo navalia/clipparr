@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Current.Title}} - Clipparr</title>
-  <link rel="stylesheet" href="{{.Base}}static/app.css">
+  <title>{{.Page.Title}} - Clipparr</title>
+  <link rel="stylesheet" href="{{.Base}}static/app.css?v={{.Version}}">
+  <script src="{{.Base}}static/app.js?v={{.Version}}" defer></script>
 </head>
 <body>
   <header class="header">
@@ -18,13 +19,13 @@
   <nav class="sidebar" aria-label="Main">
     <ul>
       {{range .Nav}}
-      {{$active := eq .Section $.Current.Section}}
+      {{$active := eq .Section $.Page.Section}}
       <li{{if $active}} class="active"{{end}}>
-        <a class="nav-link" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Current.Path}} aria-current="page"{{end}}>{{template "icon" .Icon}}{{.Label}}</a>
+        <a class="nav-link" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Page.Path}} aria-current="page"{{end}}>{{template "icon" .Icon}}{{.Label}}</a>
         {{if and $active .Children}}
         <ul>
           {{range .Children}}
-          <li><a class="nav-child" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Current.Path}} aria-current="page"{{end}}>{{.Label}}</a></li>
+          <li><a class="nav-child" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Page.Path}} aria-current="page"{{end}}>{{.Label}}</a></li>
           {{end}}
         </ul>
         {{end}}
@@ -34,15 +35,8 @@
   </nav>
 
   <main class="content">
-    <div class="toolbar">
-      {{range .Current.Actions}}
-      <button type="button" class="tool" disabled>{{template "icon" .Icon}}<span>{{.Label}}</span></button>
-      {{end}}
-    </div>
-    <div class="page">
-      <h1>{{.Current.Title}}</h1>
-      <p class="empty">{{.Current.Empty}}</p>
-    </div>
+    <div class="toolbar">{{block "toolbar" .}}{{end}}</div>
+    <div class="page">{{block "content" .}}{{end}}</div>
   </main>
 </body>
 </html>
