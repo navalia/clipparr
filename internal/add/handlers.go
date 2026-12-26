@@ -137,7 +137,7 @@ func (a *Add) page(text string, kind library.Kind) addPage {
 	case errors.Is(err, ErrNotLink):
 		found.Search = true
 	case err != nil:
-		found.Message = sentence(err)
+		found.Message = web.Sentence(err)
 	default:
 		found.Resolve = true
 	}
@@ -217,7 +217,7 @@ func (a *Add) resolve(r *http.Request) dialog {
 	fromSearch := kind != ""
 	id, err := parseLink(r.URL.Query().Get("q"))
 	if err != nil {
-		return dialog{Error: sentence(err), Modal: fromSearch}
+		return dialog{Error: web.Sentence(err), Modal: fromSearch}
 	}
 	video, err := a.youtube.details(r.Context(), id)
 	if err != nil {
@@ -290,7 +290,7 @@ func message(err error) string {
 	if errors.As(err, &known) {
 		return known.Message
 	}
-	return sentence(err)
+	return web.Sentence(err)
 }
 
 func (a *Add) preview(id string, chosen suggestion) preview {
@@ -302,7 +302,7 @@ func (a *Add) preview(id string, chosen suggestion) preview {
 		return preview{Problem: "Artist and title need at least one character other than dots."}
 	}
 	if err != nil {
-		return preview{Problem: sentence(err)}
+		return preview{Problem: web.Sentence(err)}
 	}
 	found := preview{
 		Path:   filepath.Join(a.library.Folder(chosen.Kind), relative),
@@ -322,9 +322,4 @@ func safeThumbnail(address string) string {
 		return ""
 	}
 	return address
-}
-
-func sentence(err error) string {
-	text := err.Error()
-	return strings.ToUpper(text[:1]) + text[1:] + "."
 }

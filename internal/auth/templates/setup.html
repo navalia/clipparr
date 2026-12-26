@@ -1,0 +1,17 @@
+{{define "content"}}
+<form class="card" method="post" action="{{.Base}}setup">
+  <div class="logo">{{template "icon" "logo"}}<span>Clipparr</span></div>
+  <h1>Create your account</h1>
+  {{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+  <label class="stack">User name
+    <input name="user" value="{{.Data.User}}" autocomplete="username" required autofocus>
+  </label>
+  <label class="stack">Password
+    <input type="password" name="password" autocomplete="new-password" required>
+  </label>
+  <label class="stack">Repeat the password
+    <input type="password" name="repeated" autocomplete="new-password" required>
+  </label>
+  <button class="button primary">Create account</button>
+</form>
+{{end}}

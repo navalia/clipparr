@@ -468,12 +468,12 @@ Playlist links with a selection list, NFO files, artist artwork, following a cha
 | D2 | Final name and port | Decided: `clipparr`, port `7979` |
 | D3 | Login | Decided: required, as in section 9 |
 | D6 | Radarr's "disabled for local addresses" option? | Decided: yes, off by default |
-| D4 | How does the project plug into the user's own deploy tool? | Ask for its conventions before M4. Until then, the user builds the image on the host with `docker build` |
+| D4 | How is the app deployed? | Decided: `docker build` on the host, then a Portainer stack. No custom deploy tool for now |
 | D5 | Should NFO files be written? | No. The current library has none |
 
 ## 14. Deploy
 
-The development container cannot run Docker, so the user runs the build and the stack. The sources are already on the server: the host folder mounted as `/projects` (look up its path in the code-server stack).
+The development container cannot run Docker, so the user runs the build and deploys the stack with Portainer. The sources are already on the server: the host folder mounted as `/projects` (look up its path in the code-server stack).
 
 ```bash
 docker build -t clipparr:latest <host-projects-folder>/clipparr

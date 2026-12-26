@@ -310,3 +310,18 @@ pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px;
   .results .state { grid-column: 4; }
   .results .action { grid-column: 5; }
 }
+
+.logout { margin-right: 20px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+.logout:hover { color: var(--accent); }
+
+.bare { display: flex; justify-content: center; padding: 10vh 16px; }
+.card { display: flex; flex-direction: column; gap: 14px; width: min(360px, 100%); padding: 30px; border-radius: 4px; background: var(--bg-elevated); }
+.card .logo { justify-content: center; width: auto; padding: 0; }
+.card h1 { margin: 0; text-align: center; font-size: 18px; }
+.stack { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.stack input, .settings select, .settings input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); }
+.card .alert { margin: 0; }
+
+.settings { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.settings .field > span { width: 200px; }
+.settings p { color: var(--text-muted); }

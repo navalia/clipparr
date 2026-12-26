@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"clipparr/internal/add"
+	"clipparr/internal/auth"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
 )
@@ -39,6 +40,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	login, err := auth.Open(folders[2])
+	if err != nil {
+		return fmt.Errorf("open the account: %w", err)
+	}
 	videos := library.New(folders[0], folders[1], filepath.Join(folders[2], "cache"))
 	ytdlp, cookies := os.Getenv("YTDLP_PATH"), filepath.Join(folders[2], "cookies.txt")
 	queue, err := download.Open(download.Options{
@@ -49,7 +54,7 @@ func run() error {
 	}
 	youtube := add.NewYouTube(ytdlp)
 	youtube.Cookies = cookies
-	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube)
+	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, login)
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}

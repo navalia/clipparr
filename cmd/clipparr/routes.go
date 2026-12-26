@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"clipparr/internal/add"
+	"clipparr/internal/auth"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
 	"clipparr/internal/system"
@@ -12,7 +13,7 @@ import (
 )
 
 // newHandler joins every feature's routes under basePath.
-func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube) (http.Handler, error) {
+func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube, login *auth.Auth) (http.Handler, error) {
 	shell, err := web.New(basePath)
 	if err != nil {
 		return nil, err
@@ -31,5 +32,8 @@ func newHandler(basePath string, videos *library.Library, queue *download.Queue,
 	if err := queue.Register(mux, shell); err != nil {
 		return nil, fmt.Errorf("register download: %w", err)
 	}
-	return shell.Mount(mux), nil
+	if err := login.Register(mux, shell); err != nil {
+		return nil, fmt.Errorf("register auth: %w", err)
+	}
+	return shell.Mount(login.Protect(mux)), nil
 }

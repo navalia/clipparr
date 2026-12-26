@@ -3,10 +3,12 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"clipparr/internal/add"
+	"clipparr/internal/auth"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
 )
@@ -18,7 +20,36 @@ func testHandler(t *testing.T, base string) (http.Handler, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newHandler(base, videos, queue, add.NewYouTube(""))
+	login, err := auth.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), login)
+	if err != nil {
+		return nil, err
+	}
+	return signedIn(t, handler, base), nil
+}
+
+// signedIn creates the account and sends its cookie with every request.
+func signedIn(t *testing.T, handler http.Handler, base string) http.Handler {
+	t.Helper()
+	if base = strings.Trim(base, "/"); base != "" {
+		base = "/" + base
+	}
+	form := url.Values{"user": {"me"}, "password": {"secret"}, "repeated": {"secret"}}
+	request := httptest.NewRequest(http.MethodPost, base+"/setup", strings.NewReader(form.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	cookies := response.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("setup gave %d cookies: %s", len(cookies), response.Body)
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.AddCookie(cookies[0])
+		handler.ServeHTTP(w, r)
+	})
 }
 
 func TestRoutes(t *testing.T) {
@@ -36,7 +67,7 @@ func TestRoutes(t *testing.T) {
 		{"stylesheet", "", "GET", "/static/app.css", http.StatusOK, "--accent"},
 		{"queue", "", "GET", "/activity/queue", http.StatusOK, "The queue is empty."},
 		{"history", "", "GET", "/activity/history?page=9", http.StatusOK, "No history yet."},
-		{"placeholder", "", "GET", "/settings", http.StatusOK, "Nothing to configure yet."},
+		{"placeholder", "", "GET", "/settings", http.StatusOK, "Authentication required"},
 		{"unknown page", "", "GET", "/nope", http.StatusNotFound, ""},
 		{"unknown artist", "", "GET", "/library/videos/artist/nobody", http.StatusNotFound, ""},
 		{"unknown poster", "", "GET", "/library/videos/poster/..%2F..%2Fetc", http.StatusNotFound, ""},

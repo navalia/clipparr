@@ -37,6 +37,5 @@ var navigation = []navItem{
 }
 
 var placeholders = []placeholderScreen{
-	{Page{"Settings", "settings", "settings"}, "Nothing to configure yet.", []action{{"Save Changes", "save"}}},
-	{Page{"System", "system", "system"}, "No system information yet.", []action{{"Refresh", "refresh"}}},
+	{Page{Title: "System", Section: "system", Path: "system"}, "No system information yet.", []action{{"Refresh", "refresh"}}},
 }

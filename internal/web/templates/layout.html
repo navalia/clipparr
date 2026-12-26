@@ -10,6 +10,11 @@
   <script src="{{.Base}}static/sse.min.js?v={{.Version}}" defer></script>
   <script src="{{.Base}}static/app.js?v={{.Version}}" defer></script>
 </head>
+{{if .Page.Bare}}
+<body>
+  <main class="bare">{{block "content" .}}{{end}}</main>
+</body>
+{{else}}
 <body hx-ext="sse" sse-connect="{{.Base}}events">
   <header class="header">
     <a class="logo" href="{{.Base}}">{{template "icon" "logo"}}<span>Clipparr</span></a>
@@ -17,6 +22,8 @@
       {{template "icon" "search"}}
       <input type="search" name="q" placeholder="Search or paste a link" aria-label="Search or paste a link">
     </form>
+    <span class="spacer"></span>
+    <form method="post" action="{{.Base}}logout"><button class="logout">Log out</button></form>
   </header>
 
   <nav class="sidebar" aria-label="Main">
@@ -42,4 +49,5 @@
     <div class="page">{{block "content" .}}{{end}}</div>
   </main>
 </body>
+{{end}}
 </html>

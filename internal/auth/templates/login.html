@@ -1,0 +1,15 @@
+{{define "content"}}
+<form class="card" method="post" action="{{.Base}}login">
+  <div class="logo">{{template "icon" "logo"}}<span>Clipparr</span></div>
+  <h1>Sign in</h1>
+  {{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+  <label class="stack">User name
+    <input name="user" value="{{.Data.User}}" autocomplete="username" required autofocus>
+  </label>
+  <label class="stack">Password
+    <input type="password" name="password" autocomplete="current-password" required>
+  </label>
+  <label><input type="checkbox" name="remember"> Remember me</label>
+  <button class="button primary">Sign in</button>
+</form>
+{{end}}

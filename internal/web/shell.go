@@ -22,6 +22,8 @@ type Page struct {
 	Section string
 	// Path is the sidebar entry to mark as current, without the base path.
 	Path string
+	// Bare leaves out the header and sidebar, for the pages seen before signing in.
+	Bare bool
 }
 
 // Shell renders pages inside the common layout and serves them under a base path.
@@ -147,6 +149,12 @@ func (s *Shell) Mount(routes http.Handler) http.Handler {
 	root := http.NewServeMux()
 	root.Handle(s.base, http.StripPrefix(strings.TrimSuffix(s.base, "/"), protected))
 	return root
+}
+
+// Sentence writes an error as a message for the user.
+func Sentence(err error) string {
+	text := err.Error()
+	return strings.ToUpper(text[:1]) + text[1:] + "."
 }
 
 // Placeholder fields are read by the template.
