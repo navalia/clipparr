@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"slices"
 	"strings"
 
@@ -70,6 +71,26 @@ type artistDialog struct {
 	Recycled bool
 }
 
+type renameDialog struct {
+	Section section
+	Format  string
+	Artists []renameGroup
+	// Ready says there is at least one file that can be renamed.
+	Ready bool
+	Error string
+}
+
+type renameGroup struct {
+	Name    string
+	Renames []Rename
+}
+
+type renameResult struct {
+	Section  section
+	Done     int
+	Failures []string
+}
+
 // Register adds the library's pages, images and rescan action to mux.
 //
 // It returns an error when a template does not parse.
@@ -78,6 +99,7 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 		"size":     FormatSize,
 		"duration": FormatDuration,
 		"segment":  url.PathEscape,
+		"base":     path.Base,
 		"plural": func(count int, noun string) string {
 			if count == 1 {
 				return fmt.Sprintf("%d %s", count, noun)
@@ -85,7 +107,7 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 			return fmt.Sprintf("%d %ss", count, noun)
 		},
 	}
-	artists, err := shell.Template(functions, templates, "templates/artists.html")
+	artists, err := shell.Template(functions, templates, "templates/artists.html", "templates/rename.html")
 	if err != nil {
 		return err
 	}
@@ -111,6 +133,7 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 			files.Render(w, page, detail{current, name, items, snapshot.Scanning})
 		})
 		l.registerDialogs(mux, shell, files, current)
+		l.registerRename(mux, shell, artists, current)
 		mux.HandleFunc("GET "+base+"/poster/{artist}", func(w http.ResponseWriter, r *http.Request) {
 			l.servePoster(w, r, current.Kind)
 		})
@@ -194,6 +217,54 @@ func (l *Library) registerDialogs(mux *http.ServeMux, shell *web.Shell, view *we
 		}
 		leave(w, "")
 	})
+}
+
+// registerRename adds the preview of the new file names and the renaming itself.
+func (l *Library) registerRename(mux *http.ServeMux, shell *web.Shell, view *web.Template, current section) {
+	base := "/library/" + current.Slug
+	mux.HandleFunc("GET "+base+"/rename", func(w http.ResponseWriter, _ *http.Request) {
+		view.Fragment(w, "rename", l.renameDialog(current))
+	})
+	mux.HandleFunc("POST "+base+"/rename", func(w http.ResponseWriter, r *http.Request) {
+		result := renameResult{Section: current}
+		if err := r.ParseForm(); err != nil {
+			slog.Warn("read the files to rename", "error", err)
+			result.Failures = []string{"The list of files could not be read. Open the preview again."}
+			view.Fragment(w, "rename-result", result)
+			return
+		}
+		confirmed := map[string]string{}
+		for _, from := range r.PostForm["file"] {
+			confirmed[from] = r.PostForm.Get("to:" + from)
+		}
+		done, err := l.RenameFiles(current.Kind, confirmed)
+		if err != nil {
+			slog.Warn("rename files", "error", err)
+			result.Done, result.Failures = done, strings.Split(err.Error(), "\n")
+			view.Fragment(w, "rename-result", result)
+			return
+		}
+		w.Header().Set("HX-Redirect", shell.Base()+"library/"+current.Slug)
+		w.WriteHeader(http.StatusNoContent)
+	})
+}
+
+func (l *Library) renameDialog(current section) renameDialog {
+	found := renameDialog{Section: current, Format: l.media().Naming.Format}
+	plan, err := l.RenamePlan(current.Kind)
+	if err != nil {
+		slog.Warn("plan the renaming", "error", err)
+		found.Error = "The library folder cannot be read. Check that it exists and is mounted."
+	}
+	for _, rename := range plan {
+		if last := len(found.Artists) - 1; last < 0 || found.Artists[last].Name != rename.Artist {
+			found.Artists = append(found.Artists, renameGroup{Name: rename.Artist})
+		}
+		group := &found.Artists[len(found.Artists)-1]
+		group.Renames = append(group.Renames, rename)
+		found.Ready = found.Ready || rename.Problem == ""
+	}
+	return found
 }
 
 func (l *Library) info(r *http.Request, current section) infoDialog {

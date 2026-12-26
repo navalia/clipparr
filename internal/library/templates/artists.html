@@ -3,6 +3,7 @@
   <input type="hidden" name="from" value="{{.Data.Section.Slug}}">
   <button class="tool">{{template "icon" "refresh"}}<span>Rescan</span></button>
 </form>
+<button type="button" class="tool" hx-get="{{.Base}}library/{{.Data.Section.Slug}}/rename" hx-target="#dialog-host">{{template "icon" "rename"}}<span>Rename Files</span></button>
 <span class="spacer"></span>
 <details class="menu">
   <summary class="tool">{{template "icon" "view"}}<span>View</span></summary>
@@ -29,6 +30,7 @@
 
 {{define "content"}}
 {{$base := .Base}}{{$slug := .Data.Section.Slug}}{{$noun := .Data.Section.Noun}}
+<div id="dialog-host"></div>
 {{with .Data.Problem}}<p class="alert" role="alert">{{.}}</p>{{end}}
 {{if .Data.Scanning}}<p class="notice">Scanning the library. Reload to see the latest results.</p>{{end}}
 {{if not .Data.Artists}}

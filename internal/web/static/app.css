@@ -497,3 +497,17 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none; }
 }
+
+/* Rename preview */
+.renames h3 { padding-bottom: 6px; border-bottom: 1px solid var(--border); color: var(--accent); font-size: 14px; overflow-wrap: anywhere; }
+.renames ul { list-style: none; margin: 0; padding: 0; }
+.renames li + li { border-top: 1px solid var(--table-border); }
+.renames label { display: flex; gap: 12px; padding: 10px 0; cursor: pointer; }
+.renames label > input { flex: none; margin-top: 3px; }
+.renames label > span { min-width: 0; }
+.renames .move, .renames .path, .renames .bad { display: block; }
+.renames .move + .move { margin-top: 8px; }
+.renames .old::before { content: "− "; }
+.renames .new { color: var(--text); }
+.renames .new::before { content: "+ "; color: var(--ok); }
+.rename-footer { position: sticky; bottom: 0; background: var(--bg-elevated); }

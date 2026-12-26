@@ -19,6 +19,9 @@ type Library struct {
 
 	requests chan struct{}
 
+	// renaming lets one rename run at a time.
+	renaming sync.Mutex
+
 	mutex    sync.RWMutex
 	snapshot Snapshot
 	// gone are deletions a running scan may not know of.

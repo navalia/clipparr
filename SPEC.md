@@ -376,7 +376,7 @@ Layout and style must be identical to Radarr and Sonarr, with our own accent col
 
 ### Pages
 
-- **Library:** poster grid grouped by artist, with a table view as an option. Filter by name, sort by name, date or size. An artist page lists its files with resolution, codec, size and duration. Each file opens a media info dialog, which can delete it. The page can delete the artist folder with everything inside. Both deletions are permanent. A folder without videos stays listed.
+- **Library:** poster grid grouped by artist, with a table view as an option. Filter by name, sort by name, date or size. An artist page lists its files with resolution, codec, size and duration. Each file opens a media info dialog, which can delete it. The page can delete the artist folder with everything inside. Both deletions are permanent. A folder without videos stays listed. The toolbar can rename files to the current file format: a preview lists old and new names by artist, with the files named after each video (`.nfo`, images, subtitles), and only the ticked ones are renamed. Nothing is overwritten and artist folders keep their names.
 - **Add New:** the link box and the interactive search, with the results table.
 - **Queue:** progress, speed, time left, cancel, retry.
 - **History:** result, date, target path, and the full error when a job failed.
@@ -526,7 +526,7 @@ Turn off proxy buffering for `/events` (send `X-Accel-Buffering: no`), or live p
 
 ## 15. Rules that must not be broken
 
-1. Never overwrite, rename or move an existing library file. Delete one, or an artist folder, only when the user asks for it and confirms; with a recycling bin set, it is moved there.
+1. Never overwrite or move an existing library file. Rename one only when the user asks for it, after showing the old and new names. Delete one, or an artist folder, only when the user asks for it and confirms; with a recycling bin set, it is moved there.
 2. Never write a partial file with a video extension inside the library.
 3. Never mount or touch `albums/`.
 4. Never pass user input through a shell.

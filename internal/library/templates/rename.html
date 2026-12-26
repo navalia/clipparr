@@ -1,0 +1,54 @@
+{{define "rename"}}
+<dialog class="modal" data-modal aria-labelledby="rename-title">
+  <div class="modal-header">
+    <h2 id="rename-title">Rename {{.Data.Section.Title}}</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  <form hx-post="{{.Base}}library/{{.Data.Section.Slug}}/rename" hx-target="#rename-result" hx-disabled-elt="find .primary">
+    <div class="modal-body">
+      {{if .Data.Error}}<p class="alert" role="alert">{{.Data.Error}}</p>
+      {{else if not .Data.Artists}}<p class="empty">Every file name already matches the file format <code>{{.Data.Format}}</code>.</p>
+      {{else}}
+      <p>File format: <code>{{.Data.Format}}</code>. Untick a file to leave it as it is. Artist folders are not renamed.</p>
+      {{range .Data.Artists}}
+      <section class="renames">
+        <h3>{{.Name}}</h3>
+        <ul>
+          {{range .Renames}}
+          {{$video := index .Moves 0}}
+          <li>
+            <label>
+              <input type="checkbox"{{if .Problem}} disabled{{else}} name="file" value="{{$video.From}}" checked{{end}}>
+              <span>
+                {{range .Moves}}
+                <span class="move"><span class="path old">{{base .From}}</span><span class="path new">{{base .To}}</span></span>
+                {{end}}
+                {{with .Problem}}<span class="bad">Skipped. {{.}}</span>{{end}}
+              </span>
+            </label>
+            {{if not .Problem}}<input type="hidden" name="to:{{$video.From}}" value="{{$video.To}}">{{end}}
+          </li>
+          {{end}}
+        </ul>
+      </section>
+      {{end}}
+      {{end}}
+    </div>
+    <div class="modal-footer confirm rename-footer">
+      <div id="rename-result" aria-live="assertive"></div>
+      <div class="choices">
+        <button type="button" class="button" data-close>Cancel</button>
+        {{if .Data.Ready}}<button class="button primary">Rename</button>{{end}}
+      </div>
+    </div>
+  </form>
+</dialog>
+{{end}}
+
+{{define "rename-result"}}
+<div class="alert" role="alert">
+  <p>Renamed {{.Data.Done}}. Not renamed:</p>
+  <ul class="entries">{{range .Data.Failures}}<li class="path">{{.}}</li>{{end}}</ul>
+  <a class="link" href="{{.Base}}library/{{.Data.Section.Slug}}">Reload the library</a>
+</div>
+{{end}}

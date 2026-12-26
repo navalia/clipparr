@@ -25,6 +25,11 @@ document.addEventListener("htmx:load", (event) => {
   if (dialog && !dialog.open) dialog.showModal();
 });
 
+// Buttons that close their dialog from inside another form.
+document.addEventListener("click", (event) => {
+  event.target.closest("[data-close]")?.closest("dialog").close();
+});
+
 // Enter in a dialog field must not reload the page.
 document.addEventListener("submit", (event) => {
   if (event.target.id === "add-form") event.preventDefault();
