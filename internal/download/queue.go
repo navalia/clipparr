@@ -188,7 +188,7 @@ func (q *Queue) process(ctx context.Context, job Job) error {
 	if err != nil {
 		return &Failure{"permissions", "The group in Settings cannot be used.", err}
 	}
-	if err := q.update(job.ID, func(j *Job) { j.Status, j.Step, j.Path = Importing, "Copying to the library", relative }); err != nil {
+	if err := q.update(job.ID, func(j *Job) { j.Status, j.Step, j.Path = Importing, "Moving to the library", relative }); err != nil {
 		return &Failure{"import", "Cannot record the import.", err}
 	}
 	return place(ctx, file, folder, relative, job.ID, attributes, func(size int64) error {

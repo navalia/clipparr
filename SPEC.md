@@ -216,7 +216,7 @@ queued → downloading → processing → importing → completed
 1. Check free space on the work disk and on the destination disk.
 2. Download into `{CONFIG_DIR}/work/{jobId}/`. **Never** download inside the library.
 3. Validate the result with `ffprobe`: at least one video stream, one audio stream, and a duration close to the expected one.
-4. Copy it to the destination folder under a temporary name with a non-video extension: `.{jobId}.partial`.
+4. Move it to the destination folder under a temporary name with a non-video extension: `.{jobId}.partial`. When the work folder is on another disk or mount, copy it and remove the original.
 5. Give it the final name without ever replacing an existing file (for example `link()` and then `unlink()`, which fails if the target exists).
 6. Record it, delete the work folder. Jellyfin picks new files up by itself.
 

@@ -93,9 +93,9 @@ func (a attributes) apply(root *os.Root, name string, mode os.FileMode, dated bo
 	return nil
 }
 
-// place copies source to relative inside folder without ever replacing a file.
+// place moves source to relative inside folder without ever replacing a file.
 //
-// The copy has no video extension until it is complete, because other apps scan the library.
+// The file has no video extension until it is complete, because other apps scan the library.
 // copied is told the size before the final name is given.
 func place(ctx context.Context, source, folder, relative, id string, given attributes, copied func(size int64) error) (err error) {
 	target := filepath.Join(folder, relative)
@@ -124,29 +124,24 @@ func place(ctx context.Context, source, folder, relative, id string, given attri
 		return targetTaken(target)
 	}
 
-	input, err := os.Open(source)
+	info, err := os.Stat(source)
 	if err != nil {
 		return &Failure{"import", "Cannot read the downloaded file.", err}
 	}
-	defer input.Close()
+	// A leftover of this job would be overwritten by the move; it is only ours.
 	partial := partialName(relative, id)
-	output, err := root.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o664)
-	if err != nil {
-		return &Failure{"folder", "Cannot write in " + filepath.Dir(target) + ". Check its owner and permissions.", err}
-	}
 	defer root.Remove(partial) // The final name keeps the content.
-
-	size, copyErr := io.Copy(output, contextReader{ctx, input})
-	if err := errors.Join(copyErr, output.Sync(), output.Close()); err != nil {
+	if err := transfer(ctx, source, root, folder, partial); err != nil {
 		if errors.Is(err, context.Canceled) {
 			return err
 		}
-		code, message := "import", "Copying to "+target+" failed."
+		code, message := "import", "Moving the file to "+target+" failed."
 		if errors.Is(err, syscall.ENOSPC) {
 			code, message = "disk_full", "The library disk is full. Free some space and retry."
 		}
 		return &Failure{code, message, err}
 	}
+	size := info.Size()
 	if err := given.apply(root, partial, given.fileMode, true); err != nil {
 		return &Failure{"permissions", "Cannot set the permissions or date of " + target + ". Check Settings.", err}
 	}
@@ -163,6 +158,41 @@ func place(ctx context.Context, source, folder, relative, id string, given attri
 		return &Failure{"import", "Cannot give the file its final name " + target + ".", err}
 	}
 	return nil
+}
+
+// rename is replaced by tests to stand for two different disks.
+var rename = os.Rename
+
+// transfer moves source to partial inside root. Across disks, or across two mounts of
+// one disk, the system cannot move a file: it is copied and the original removed.
+func transfer(ctx context.Context, source string, root *os.Root, folder, partial string) error {
+	// root refuses a folder that leads outside the library, which a plain rename would follow.
+	if _, err := root.Stat(path.Dir(partial)); err != nil {
+		return err
+	}
+	switch err := rename(source, filepath.Join(folder, partial)); {
+	case err == nil:
+		// The same owner, mode and date as a new file.
+		now := time.Now()
+		return errors.Join(root.Chmod(partial, 0o664), root.Chtimes(partial, now, now))
+	case !errors.Is(err, syscall.EXDEV):
+		return err
+	}
+
+	input, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer input.Close()
+	output, err := root.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o664)
+	if err != nil {
+		return err
+	}
+	_, copyErr := io.Copy(output, contextReader{ctx, input})
+	if err := errors.Join(copyErr, output.Sync(), output.Close()); err != nil {
+		return err
+	}
+	return os.Remove(source)
 }
 
 type contextReader struct {
