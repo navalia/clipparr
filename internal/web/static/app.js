@@ -33,11 +33,13 @@ document.addEventListener("submit", (event) => {
 // htmx swaps nothing when a request fails: say so instead of waiting forever.
 for (const name of ["htmx:responseError", "htmx:sendError"]) {
   document.addEventListener(name, (event) => {
+    const host = event.detail.elt.closest("dialog") || document.querySelector(".page");
+    if (host.querySelector("[data-unreachable]")) return; // Polling would repeat it every second.
     const alert = document.createElement("p");
+    alert.dataset.unreachable = "";
     alert.className = "alert";
     alert.setAttribute("role", "alert");
     alert.textContent = "Clipparr did not answer. Check that it is running, then reload the page.";
-    const host = event.detail.elt.closest("dialog") || document.querySelector(".page");
     host.prepend(alert);
   });
 }

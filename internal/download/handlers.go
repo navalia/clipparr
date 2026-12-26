@@ -35,6 +35,8 @@ type row struct {
 type queueView struct {
 	Rows    []row
 	Message string
+	// Busy makes the page ask again every second, also where the event stream does not arrive.
+	Busy bool
 }
 
 type historyView struct {
@@ -156,6 +158,7 @@ func (q *Queue) queueView(message string) queueView {
 	for _, job := range q.Jobs() {
 		if job.InQueue() {
 			view.Rows = append(view.Rows, q.row(job))
+			view.Busy = view.Busy || job.Status != Failed
 		}
 	}
 	return view

@@ -2,15 +2,14 @@
 
 {{define "content"}}
 <h1>Queue</h1>
-<div hx-get="{{.Base}}activity/queue/table" hx-trigger="sse:queue">
-  {{template "queue-body" .}}
-</div>
+{{template "queue-body" .}}
 {{end}}
 
 {{define "queue-table"}}{{template "queue-body" .}}{{end}}
 
 {{define "queue-body"}}
 {{$base := .Base}}
+<div hx-get="{{.Base}}activity/queue/table" hx-trigger="sse:queue{{if .Data.Busy}}, every 1s{{end}}" hx-swap="outerHTML">
 {{with .Data.Message}}<p class="alert" role="alert">{{.}}</p>{{end}}
 {{if not .Data.Rows}}<p class="empty">The queue is empty.</p>{{else}}
 <table>
@@ -45,4 +44,5 @@
   </tbody>
 </table>
 {{end}}
+</div>
 {{end}}
