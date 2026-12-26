@@ -148,11 +148,11 @@ func (q *Queue) next(ctx context.Context) (Job, context.Context, bool) {
 func (q *Queue) process(ctx context.Context, job Job) error {
 	profile, found := profileByID(job.Profile)
 	if !found {
-		return &Failure{"profile", "Unknown quality profile " + job.Profile + ".", nil}
+		return &Failure{"profile", "Unknown quality profile " + job.Profile + ". Add the video again.", nil}
 	}
 	work := filepath.Join(q.workDir(), job.ID)
 	if err := os.MkdirAll(work, 0o775); err != nil {
-		return &Failure{"folder", "Cannot create the work folder " + work + ".", err}
+		return &Failure{"folder", "Cannot create the work folder " + work + ". Check the permissions of the config folder.", err}
 	}
 	defer os.RemoveAll(work)
 	folder := q.options.Folder(job.Kind)
@@ -174,7 +174,7 @@ func (q *Queue) process(ctx context.Context, job Job) error {
 	}
 	info, err := os.Stat(file)
 	if err != nil {
-		return &Failure{"import", "Cannot read the downloaded file.", err}
+		return &Failure{"import", "Cannot read the downloaded file. Retry the download.", err}
 	}
 	if !media.SkipSpaceCheck {
 		if err := checkSpace(folder, uint64(info.Size())); err != nil {
@@ -189,7 +189,7 @@ func (q *Queue) process(ctx context.Context, job Job) error {
 		return &Failure{"permissions", "The group in Settings cannot be used.", err}
 	}
 	if err := q.update(job.ID, func(j *Job) { j.Status, j.Step, j.Path = Importing, "Moving to the library", relative }); err != nil {
-		return &Failure{"import", "Cannot record the import.", err}
+		return &Failure{"import", "Cannot record the import. Check that the config folder is writable.", err}
 	}
 	return place(ctx, file, folder, relative, job.ID, attributes, func(size int64) error {
 		return q.update(job.ID, func(j *Job) { j.ImportSize = size })
@@ -210,7 +210,7 @@ func (q *Queue) finish(id string, err error) {
 				job.ErrorDetail = failure.Cause.Error()
 			}
 		default:
-			job.Status, job.ErrorCode, job.Error = Failed, "internal", "The download failed: "+err.Error()
+			job.Status, job.ErrorCode, job.Error = Failed, "internal", "The download failed: "+err.Error()+". Retry it, and see System → Logs if it persists."
 		}
 	})
 	if saveErr != nil {
@@ -233,7 +233,7 @@ func (q *Queue) finish(id string, err error) {
 // Add queues a request. It returns a Failure when the request cannot be accepted.
 func (q *Queue) Add(request Request) error {
 	if !videoID.MatchString(request.YouTubeID) {
-		return &Failure{"request", "The video ID is not valid.", nil}
+		return &Failure{"request", "The video ID is not valid. Search or paste the link again.", nil}
 	}
 	if request.Kind != library.Video && request.Kind != library.Concert {
 		return &Failure{"request", "Choose Music video or Concert.", nil}
@@ -255,7 +255,7 @@ func (q *Queue) Add(request Request) error {
 	if slices.ContainsFunc(q.jobs, func(job Job) bool {
 		return (job.Status == Queued || job.Status.Active()) && job.Kind == request.Kind && job.Path == relative
 	}) {
-		return &Failure{"queued", "A download with this target is already in the queue.", nil}
+		return &Failure{"queued", "A download with this target is already in the queue. See Activity → Queue.", nil}
 	}
 	q.jobs = append(q.jobs, Job{ID: strings.ToLower(rand.Text()), Request: request, Status: Queued, Path: relative, Created: time.Now()})
 	if err := saveJobs(q.file(), q.jobs); err != nil {

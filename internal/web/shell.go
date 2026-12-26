@@ -34,6 +34,7 @@ type Shell struct {
 	version string
 	// warnings are shown on top of every page.
 	warnings func() []string
+	failure  *template.Template
 }
 
 // Template is one feature's "toolbar" and "content" inside the layout.
@@ -65,7 +66,14 @@ func New(basePath string) (*Shell, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Shell{base: base, layout: layout, version: version}, nil
+	failure, err := layout.Clone()
+	if err == nil {
+		failure, err = failure.ParseFS(files, "templates/error.html")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("parse the error page: %w", err)
+	}
+	return &Shell{base: base, layout: layout, version: version, failure: failure}, nil
 }
 
 func assetVersion(names ...string) (string, error) {
@@ -111,7 +119,7 @@ func (t *Template) Render(w http.ResponseWriter, page Page, data any) {
 	}
 	if err := t.set.ExecuteTemplate(&body, "layout.html", shown); err != nil {
 		slog.Error("render page", "page", page.Path, "error", err)
-		http.Error(w, "Could not render "+page.Title+"; see the server log.", http.StatusInternalServerError)
+		t.shell.Fail(w, http.StatusInternalServerError, "Could not show "+page.Title+". See System → Logs.")
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -134,17 +142,24 @@ func (t *Template) Fragment(w http.ResponseWriter, name string, data any) {
 	}
 }
 
-// Register adds the static files and the start redirect.
+// Register adds the static files, the start redirect and the page for unknown addresses.
 func (s *Shell) Register(mux *http.ServeMux) {
 	mux.Handle("GET /static/", http.FileServerFS(files))
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, s.base+"library/videos", http.StatusFound)
 	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		s.Fail(w, http.StatusNotFound, "There is nothing at this address. Use the menu to go on.")
+	})
 }
 
 // Mount serves routes under the base path and rejects cross-origin changes.
 func (s *Shell) Mount(routes http.Handler) http.Handler {
-	protected := http.NewCrossOriginProtection().Handler(routes)
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		s.Fail(w, http.StatusForbidden, "The request came from another site. Open Clipparr at its own address and try again.")
+	}))
+	protected := protection.Handler(s.recovered(routes))
 	if s.base == "/" {
 		return protected
 	}

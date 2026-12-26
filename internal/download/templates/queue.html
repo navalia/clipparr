@@ -25,7 +25,10 @@
     <tr>
       <td class="cell-item">
         {{template "job-name" .}}
-        {{if eq .Status "failed"}}<p class="job-error">{{.Error}}</p>{{end}}
+        {{if eq .Status "failed"}}
+        <p class="job-error">{{.Error}}</p>
+        {{if .ErrorDetail}}<details id="detail-{{.ID}}" hx-preserve="true"><summary>Details</summary><pre>{{.ErrorDetail}}</pre></details>{{end}}
+        {{end}}
       </td>
       <td class="cell-progress">
         {{if eq .Status "failed"}}<span class="pill bad">Failed</span>

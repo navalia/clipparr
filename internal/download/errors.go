@@ -42,7 +42,7 @@ func Explain(output string, cause error) *Failure {
 		}
 	}
 	lines := strings.Split(strings.TrimSpace(output), "\n")
-	return &Failure{"yt-dlp", "yt-dlp failed: " + lines[len(lines)-1], cause}
+	return &Failure{"yt-dlp", "yt-dlp failed: " + lines[len(lines)-1] + " — if it keeps failing, update yt-dlp under System → Status.", cause}
 }
 
 // CookieArguments passes the cookies file to yt-dlp, only when it exists.

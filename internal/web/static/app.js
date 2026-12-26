@@ -31,16 +31,37 @@ document.addEventListener("submit", (event) => {
 });
 
 // htmx swaps nothing when a request fails: say so instead of waiting forever.
-for (const name of ["htmx:responseError", "htmx:sendError"]) {
+const failures = {
+  "htmx:sendError": () => "Clipparr did not answer. Check that it is running, then reload the page.",
+  "htmx:responseError": (detail) =>
+    `Clipparr could not do that (error ${detail.xhr.status}). Reload the page and try again; see System → Logs.`,
+};
+for (const [name, message] of Object.entries(failures)) {
   document.addEventListener(name, (event) => {
     const host = event.detail.elt.closest("dialog") || document.querySelector(".page");
-    if (host.querySelector("[data-unreachable]")) return; // Polling would repeat it every second.
+    if (host.querySelector("[data-failure]")) return; // Polling would repeat it every second.
     const alert = document.createElement("p");
-    alert.dataset.unreachable = "";
+    alert.dataset.failure = "";
     alert.className = "alert";
     alert.setAttribute("role", "alert");
-    alert.textContent = "Clipparr did not answer. Check that it is running, then reload the page.";
+    alert.textContent = message(event.detail);
     host.prepend(alert);
+  });
+}
+
+// Phone: the sidebar is a drawer.
+const toggle = document.querySelector(".drawer-toggle");
+if (toggle) {
+  const set = (open) => {
+    document.body.classList.toggle("drawer-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", () => set(!document.body.classList.contains("drawer-open")));
+  document.querySelector(".backdrop").addEventListener("click", () => set(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !document.body.classList.contains("drawer-open")) return;
+    set(false);
+    toggle.focus();
   });
 }
 
@@ -98,7 +119,8 @@ if (addDialog) {
       if (!event.detail.elt.matches("[data-open-add]")) return;
       const failed = document.createElement("div");
       failed.className = "modal-body";
-      failed.innerHTML = '<p class="alert" role="alert">Clipparr did not answer. Check that it is running, then try again.</p>';
+      failed.innerHTML = '<p class="alert" role="alert"></p>';
+      failed.firstChild.textContent = failures[name](event.detail);
       content.querySelector(".modal-body")?.replaceWith(failed);
       content.querySelector("h2").textContent = "Add video";
     });

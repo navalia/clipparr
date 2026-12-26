@@ -105,7 +105,7 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 			name := r.PathValue("artist")
 			items := itemsBy(snapshot.ItemsOf(current.Kind), name)
 			if len(items) == 0 && len(l.artistDirs(current.Kind, name)) == 0 {
-				http.NotFound(w, r)
+				shell.Fail(w, http.StatusNotFound, "This artist is not in the library. Go back to the list and rescan.")
 				return
 			}
 			files.Render(w, page, detail{current, name, items, snapshot.Scanning})

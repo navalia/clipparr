@@ -138,7 +138,7 @@ func (q *Queue) fetch(ctx context.Context, job Job, profile Profile, folder stri
 	}
 	made, err := os.ReadDir(folder)
 	if err != nil {
-		return "", &Failure{"download", "The downloaded file cannot be read.", err}
+		return "", &Failure{"download", "The downloaded file cannot be read. Retry the download.", err}
 	}
 	for _, entry := range made {
 		switch filepath.Ext(entry.Name()) {
@@ -148,7 +148,7 @@ func (q *Queue) fetch(ctx context.Context, job Job, profile Profile, folder stri
 			}
 		}
 	}
-	return "", &Failure{"download", "yt-dlp finished without producing a video file.", cause}
+	return "", &Failure{"download", "yt-dlp finished without producing a video file. Update yt-dlp under System → Status, then retry.", cause}
 }
 
 func exists(path string) bool {

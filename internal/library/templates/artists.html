@@ -34,15 +34,15 @@
 {{if not .Data.Artists}}
   <p class="empty">{{if .Data.Query.Filter}}Nothing matches “{{.Data.Query.Filter}}”.{{else}}Nothing here yet.{{end}}</p>
 {{else if eq .Data.Query.View "table"}}
-  <table>
+  <table class="list">
     <thead><tr><th>Artist</th><th>Files</th><th>Size</th><th>Last added</th></tr></thead>
     <tbody>
       {{range .Data.Artists}}
       <tr>
-        <td><a class="link" href="{{$base}}library/{{$slug}}/artist/{{segment .Name}}">{{.Name}}</a></td>
-        <td>{{.Count}}</td>
-        <td>{{size .Size}}</td>
-        <td>{{if .Added.IsZero}}–{{else}}{{.Added.Format "2 Jan 2006"}}{{end}}</td>
+        <td class="list-name"><a class="link" href="{{$base}}library/{{$slug}}/artist/{{segment .Name}}">{{.Name}}</a></td>
+        <td data-label="Files">{{.Count}}</td>
+        <td data-label="Size">{{size .Size}}</td>
+        <td data-label="Added">{{if .Added.IsZero}}–{{else}}{{.Added.Format "2 Jan 2006"}}{{end}}</td>
       </tr>
       {{end}}
     </tbody>

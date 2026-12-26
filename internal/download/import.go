@@ -20,14 +20,14 @@ import (
 func validate(ctx context.Context, file string, expected time.Duration) error {
 	media, err := library.Probe(ctx, filepath.Dir(file), filepath.Base(file))
 	if err != nil {
-		return &Failure{"invalid", "The downloaded file cannot be read as a video.", err}
+		return &Failure{"invalid", "The downloaded file cannot be read as a video. Retry, or update yt-dlp under System → Status.", err}
 	}
 	if media.VideoCodec == "" || media.AudioCodec == "" {
-		return &Failure{"invalid", "The downloaded file lacks a video or an audio stream.", nil}
+		return &Failure{"invalid", "The downloaded file lacks a video or an audio stream. Retry, or choose another quality.", nil}
 	}
 	tolerance := max(5*time.Second, expected/50)
 	if expected > 0 && (media.Duration < expected-tolerance || media.Duration > expected+tolerance) {
-		return &Failure{"invalid", fmt.Sprintf("The downloaded file lasts %s instead of %s.",
+		return &Failure{"invalid", fmt.Sprintf("The downloaded file lasts %s instead of %s. Retry the download.",
 			library.FormatDuration(media.Duration), library.FormatDuration(expected)), nil}
 	}
 	return nil
@@ -101,7 +101,7 @@ func place(ctx context.Context, source, folder, relative, id string, given attri
 	target := filepath.Join(folder, relative)
 	root, err := os.OpenRoot(folder)
 	if err != nil {
-		return &Failure{"folder", "Cannot open the library folder " + folder + ".", err}
+		return &Failure{"folder", "Cannot open the library folder " + folder + ". Check that it exists and is mounted.", err}
 	}
 	defer root.Close()
 
@@ -126,7 +126,7 @@ func place(ctx context.Context, source, folder, relative, id string, given attri
 
 	info, err := os.Stat(source)
 	if err != nil {
-		return &Failure{"import", "Cannot read the downloaded file.", err}
+		return &Failure{"import", "Cannot read the downloaded file. Retry the download.", err}
 	}
 	// A leftover of this job would be overwritten by the move; it is only ours.
 	partial := partialName(relative, id)
@@ -135,7 +135,7 @@ func place(ctx context.Context, source, folder, relative, id string, given attri
 		if errors.Is(err, context.Canceled) {
 			return err
 		}
-		code, message := "import", "Moving the file to "+target+" failed."
+		code, message := "import", "Moving the file to "+target+" failed. Check the permissions of the library folder."
 		if errors.Is(err, syscall.ENOSPC) {
 			code, message = "disk_full", "The library disk is full. Free some space and retry."
 		}
@@ -146,7 +146,7 @@ func place(ctx context.Context, source, folder, relative, id string, given attri
 		return &Failure{"permissions", "Cannot set the permissions or date of " + target + ". Check Settings.", err}
 	}
 	if err := copied(size); err != nil {
-		return &Failure{"import", "Cannot record the import.", err}
+		return &Failure{"import", "Cannot record the import. Check that the config folder is writable.", err}
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -155,7 +155,7 @@ func place(ctx context.Context, source, folder, relative, id string, given attri
 	if err := root.Link(partial, relative); errors.Is(err, fs.ErrExist) {
 		return targetTaken(target)
 	} else if err != nil {
-		return &Failure{"import", "Cannot give the file its final name " + target + ".", err}
+		return &Failure{"import", "Cannot give the file its final name " + target + ". Check the permissions of the library folder.", err}
 	}
 	return nil
 }
