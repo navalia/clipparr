@@ -272,7 +272,7 @@ Notes:
 | **Compatible 720p** | `res:720,vcodec:h264,acodec:aac` | Saves disk space |
 | **Best up to 1440p** | `res:1440` | Higher quality; may be VP9 or AV1 and need transcoding |
 
-Settings holds the default profile; the Add dialog can change it for each download. Profiles are built in, not editable. There is no 4K profile: the projector cannot play it and disk space is tight.
+The Add dialog lists the resolutions the video really has, 4K included, each once, in the most compatible codec (H.264, else AV1, else VP9) and with the estimated size. The default profile, set in Settings, only decides which one is preselected. The three profiles are the fallback when yt-dlp reports no formats, and are not editable.
 
 ### Keeping yt-dlp current
 

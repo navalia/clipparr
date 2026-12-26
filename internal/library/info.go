@@ -63,7 +63,7 @@ func (l *Library) fileInfo(item Item) InfoGroup {
 	group := InfoGroup{Title: "File"}
 	group.add("Name", path.Base(item.Path))
 	group.add("Folder", filepath.Dir(full))
-	group.add("Size", fmt.Sprintf("%s (%d bytes)", formatSize(item.Size), item.Size))
+	group.add("Size", fmt.Sprintf("%s (%d bytes)", FormatSize(item.Size), item.Size))
 	group.add("Modified", item.ModTime.Format("2 Jan 2006, 15:04"))
 	return group
 }

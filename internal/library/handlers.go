@@ -75,7 +75,7 @@ type artistDialog struct {
 // It returns an error when a template does not parse.
 func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 	functions := map[string]any{
-		"size":     formatSize,
+		"size":     FormatSize,
 		"duration": FormatDuration,
 		"segment":  url.PathEscape,
 		"plural": func(count int, noun string) string {

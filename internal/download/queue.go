@@ -408,11 +408,3 @@ func (q *Queue) signal() {
 	default:
 	}
 }
-
-func profileByID(id string) (Profile, bool) {
-	index := slices.IndexFunc(Profiles, func(p Profile) bool { return p.ID == id })
-	if index < 0 {
-		return Profile{}, false
-	}
-	return Profiles[index], true
-}

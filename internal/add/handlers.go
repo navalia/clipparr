@@ -84,8 +84,8 @@ type dialog struct {
 	Thumbnail  string
 	Suggestion suggestion
 	Artists    []string
-	Profiles   []download.Profile
-	Default    string
+	Qualities  []quality
+	Selected   string
 	Preview    preview
 }
 
@@ -231,6 +231,13 @@ func (a *Add) resolve(r *http.Request) dialog {
 	if fromSearch {
 		suggested.Kind = chosenKind(kind)
 	}
+	offered := qualities(video)
+	if len(offered) == 0 {
+		// Without a format list, the built-in profiles still work.
+		for _, profile := range download.Profiles {
+			offered = append(offered, quality{ID: profile.ID, Label: profile.Label, resolution: download.ProfileResolution(profile.ID)})
+		}
+	}
 	return dialog{
 		ID:         id,
 		VideoTitle: video.Title,
@@ -239,8 +246,8 @@ func (a *Add) resolve(r *http.Request) dialog {
 		Thumbnail:  safeThumbnail(video.Thumbnail),
 		Suggestion: suggested,
 		Artists:    artists,
-		Profiles:   download.Profiles,
-		Default:    a.store.Profile(),
+		Qualities:  offered,
+		Selected:   preselect(offered, a.store.Profile()),
 		Preview:    a.preview(id, suggested),
 	}
 }

@@ -30,6 +30,7 @@ type details struct {
 	LiveStatus string   `json:"live_status"`
 	Thumbnail  string   `json:"thumbnail"`
 	UploadDate string   `json:"upload_date"`
+	Formats    []format `json:"formats"`
 }
 
 // YouTube asks yt-dlp about videos.

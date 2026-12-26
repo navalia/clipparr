@@ -91,7 +91,8 @@ func artistsOf(items []Item, folders []ArtistFolder, q query) []artist {
 	return artists
 }
 
-func formatSize(bytes int64) string {
+// FormatSize writes a byte count with a binary unit.
+func FormatSize(bytes int64) string {
 	const unit = 1024
 	if bytes < unit {
 		return fmt.Sprintf("%d B", bytes)
