@@ -76,7 +76,7 @@ func (l *Library) scan(ctx context.Context) {
 		item := items[index]
 		folder := l.folders[item.Kind]
 		if item.Media == (Media{}) {
-			media, err := probe(ctx, folder, item.Path)
+			media, err := Probe(ctx, folder, item.Path)
 			if err != nil {
 				slog.Warn("read media details", "error", err)
 				continue

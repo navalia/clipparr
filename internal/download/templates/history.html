@@ -1,0 +1,36 @@
+{{define "toolbar"}}{{end}}
+
+{{define "content"}}
+{{$base := .Base}}
+<h1>History</h1>
+{{if not .Data.Rows}}<p class="empty">No history yet.</p>{{else}}
+<table>
+  <thead><tr><th>Item</th><th>Type</th><th>Result</th><th>Date</th><th>Actions</th></tr></thead>
+  <tbody>
+    {{range .Data.Rows}}
+    <tr>
+      <td>{{template "job-name" .}}</td>
+      <td>{{.Kind}}</td>
+      <td class="status">
+        {{if eq .Status "completed"}}<span class="good">Completed</span>
+        {{else if eq .Status "cancelled"}}Cancelled
+        {{else}}<span class="bad">Failed</span><div>{{.Error}}</div>
+          {{with .ErrorDetail}}<details><summary>Details</summary><pre>{{.}}</pre></details>{{end}}
+        {{end}}
+      </td>
+      <td>{{.Finished.Format "2 Jan 2006 15:04"}}</td>
+      <td class="actions">
+        {{if ne .Status "completed"}}
+        <form method="post" action="{{$base}}queue/{{.ID}}/retry"><button class="button">Retry</button></form>
+        {{end}}
+      </td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+<p class="pages">
+  {{if .Data.HasNewer}}<a class="button" href="{{$base}}activity/history?page={{.Data.Newer}}">Newer</a>{{end}}
+  {{with .Data.Older}}<a class="button" href="{{$base}}activity/history?page={{.}}">Older</a>{{end}}
+</p>
+{{end}}
+{{end}}

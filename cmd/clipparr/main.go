@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"clipparr/internal/add"
+	"clipparr/internal/download"
 	"clipparr/internal/library"
 )
 
@@ -27,6 +29,8 @@ func main() {
 }
 
 func run() error {
+	// Files are made 664 and folders 775, as the rest of the library.
+	syscall.Umask(0o002)
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = defaultPort
@@ -36,7 +40,16 @@ func run() error {
 		return err
 	}
 	videos := library.New(folders[0], folders[1], filepath.Join(folders[2], "cache"))
-	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, add.NewYouTube(os.Getenv("YTDLP_PATH")))
+	ytdlp, cookies := os.Getenv("YTDLP_PATH"), filepath.Join(folders[2], "cookies.txt")
+	queue, err := download.Open(download.Options{
+		ConfigDir: folders[2], YtDlp: ytdlp, Cookies: cookies, Folder: videos.Folder, Imported: videos.Rescan,
+	})
+	if err != nil {
+		return fmt.Errorf("open the download queue: %w", err)
+	}
+	youtube := add.NewYouTube(ytdlp)
+	youtube.Cookies = cookies
+	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube)
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}
@@ -45,6 +58,11 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go videos.Run(ctx)
+	// Event streams never end on their own: tie requests to the process.
+	server.BaseContext = func(net.Listener) context.Context { return ctx }
+	downloads := make(chan struct{})
+	go func() { defer close(downloads); queue.Run(ctx) }()
+	defer func() { stop(); <-downloads }() // Do not leave yt-dlp running.
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServe() }()
 	slog.Info("listening", "port", port)

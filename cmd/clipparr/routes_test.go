@@ -7,8 +7,19 @@ import (
 	"testing"
 
 	"clipparr/internal/add"
+	"clipparr/internal/download"
 	"clipparr/internal/library"
 )
+
+func testHandler(t *testing.T, base string) (http.Handler, error) {
+	t.Helper()
+	videos := library.New(t.TempDir(), t.TempDir(), t.TempDir())
+	queue, err := download.Open(download.Options{ConfigDir: t.TempDir(), Folder: videos.Folder})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newHandler(base, videos, queue, add.NewYouTube(""))
+}
 
 func TestRoutes(t *testing.T) {
 	cases := []struct {
@@ -23,7 +34,9 @@ func TestRoutes(t *testing.T) {
 		{"library at root", "/", "GET", "/library/videos", http.StatusOK, `href="/static/app.css?v=`},
 		{"root redirects", "", "GET", "/", http.StatusFound, "/library/videos"},
 		{"stylesheet", "", "GET", "/static/app.css", http.StatusOK, "--accent"},
-		{"placeholder", "", "GET", "/activity/queue", http.StatusOK, "The queue is empty."},
+		{"queue", "", "GET", "/activity/queue", http.StatusOK, "The queue is empty."},
+		{"history", "", "GET", "/activity/history?page=9", http.StatusOK, "No history yet."},
+		{"placeholder", "", "GET", "/settings", http.StatusOK, "Nothing to configure yet."},
 		{"unknown page", "", "GET", "/nope", http.StatusNotFound, ""},
 		{"unknown artist", "", "GET", "/library/videos/artist/nobody", http.StatusNotFound, ""},
 		{"unknown poster", "", "GET", "/library/videos/poster/..%2F..%2Fetc", http.StatusNotFound, ""},
@@ -34,7 +47,7 @@ func TestRoutes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			handler, err := newHandler(tc.base, library.New(t.TempDir(), t.TempDir(), t.TempDir()), add.NewYouTube(""))
+			handler, err := testHandler(t, tc.base)
 			if err != nil {
 				t.Fatalf("newHandler(%q): %v", tc.base, err)
 			}
@@ -51,7 +64,7 @@ func TestRoutes(t *testing.T) {
 }
 
 func TestCrossOriginRescanIsRejected(t *testing.T) {
-	handler, err := newHandler("", library.New(t.TempDir(), t.TempDir(), t.TempDir()), add.NewYouTube(""))
+	handler, err := testHandler(t, "")
 	if err != nil {
 		t.Fatal(err)
 	}

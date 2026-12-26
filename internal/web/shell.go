@@ -56,7 +56,7 @@ func New(basePath string) (*Shell, error) {
 	if trimmed := strings.Trim(basePath, "/"); trimmed != "" {
 		base = "/" + trimmed + "/"
 	}
-	version, err := assetVersion("static/app.css", "static/app.js", "static/htmx.min.js")
+	version, err := assetVersion("static/app.css", "static/app.js", "static/htmx.min.js", "static/sse.min.js")
 	if err != nil {
 		return nil, err
 	}

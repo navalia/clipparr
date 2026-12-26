@@ -7,9 +7,10 @@
   <link rel="stylesheet" href="{{.Base}}static/app.css?v={{.Version}}">
   <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
   <script src="{{.Base}}static/htmx.min.js?v={{.Version}}" defer></script>
+  <script src="{{.Base}}static/sse.min.js?v={{.Version}}" defer></script>
   <script src="{{.Base}}static/app.js?v={{.Version}}" defer></script>
 </head>
-<body>
+<body hx-ext="sse" sse-connect="{{.Base}}events">
   <header class="header">
     <a class="logo" href="{{.Base}}">{{template "icon" "logo"}}<span>Clipparr</span></a>
     <form class="search" action="{{.Base}}add" role="search">
@@ -23,7 +24,7 @@
       {{range .Nav}}
       {{$active := eq .Section $.Page.Section}}
       <li{{if $active}} class="active"{{end}}>
-        <a class="nav-link" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Page.Path}} aria-current="page"{{end}}>{{template "icon" .Icon}}{{.Label}}</a>
+        <a class="nav-link" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Page.Path}} aria-current="page"{{end}}>{{template "icon" .Icon}}{{.Label}}{{if eq .Section "activity"}}<span class="badge" hx-get="{{$.Base}}activity/queue/count" hx-trigger="sse:queue"></span>{{end}}</a>
         {{if and $active .Children}}
         <ul>
           {{range .Children}}

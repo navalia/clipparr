@@ -271,3 +271,15 @@ legend { float: left; width: 90px; font-weight: 700; }
 
 .path { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 13px; color: var(--text-muted); }
 #preview .alert { margin: 8px 0 0; }
+
+.badge { margin-left: auto; padding: 0 7px; border-radius: 4px; background: var(--accent-fill); color: var(--text); font-size: 11px; }
+.badge:empty { display: none; }
+progress { width: 160px; margin-right: 8px; accent-color: var(--accent); }
+td { vertical-align: top; }
+.status { max-width: 360px; overflow-wrap: anywhere; }
+.actions form { display: inline-block; margin-right: 6px; }
+.good { color: var(--ok); }
+.bad { color: var(--danger); }
+pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px; color: var(--text-muted); }
+.pages { display: flex; gap: 8px; margin-top: 12px; }
+#add-error .alert { margin: 0; }

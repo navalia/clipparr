@@ -39,7 +39,8 @@ func runOn(ctx context.Context, folder, relative, tool string, arguments ...stri
 	return stdout.Bytes(), nil
 }
 
-func probe(ctx context.Context, folder, relative string) (Media, error) {
+// Probe reads the media details of a file inside folder.
+func Probe(ctx context.Context, folder, relative string) (Media, error) {
 	output, err := runOn(ctx, folder, relative, "ffprobe",
 		"-v", "error", "-print_format", "json", "-show_format", "-show_streams", inheritedFile)
 	if err != nil {

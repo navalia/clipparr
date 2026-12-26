@@ -7,8 +7,9 @@
     <h2 id="add-title">{{.Data.VideoTitle}}</h2>
     <form method="dialog"><button class="close" aria-label="Close">×</button></form>
   </div>
-  <form id="add-form" class="modal-body" hx-get="{{.Base}}add/preview" hx-trigger="input changed delay:300ms, change"
+  <form id="add-form" class="modal-body" hx-get="{{.Base}}add/preview" hx-trigger="input delay:300ms, change"
         hx-target="#preview" hx-sync="this:replace">
+    <input type="hidden" name="id" value="{{.Data.ID}}">
     <div class="video">
       {{with .Data.Thumbnail}}<img src="{{.}}" alt="" referrerpolicy="no-referrer">{{end}}
       <p>{{.Data.Channel}}<br>{{.Data.Duration}}</p>
@@ -31,12 +32,14 @@
     <div id="preview" aria-live="polite">{{template "preview-body" .Data.Preview}}</div>
   </form>
   <div class="modal-footer">
-    <span class="empty">Downloading arrives in the next step.</span>
-    <button type="button" class="button primary" disabled>Download</button>
+    <div id="add-error" aria-live="assertive"></div>
+    <button type="button" class="button primary" hx-post="{{.Base}}queue" hx-include="#add-form" hx-target="#add-error" hx-disabled-elt="this">Download</button>
   </div>
 </dialog>
 {{end}}
 {{end}}
+
+{{define "add-error"}}<p class="alert" role="alert">{{.Data}}</p>{{end}}
 
 {{define "preview"}}{{template "preview-body" .Data}}{{end}}
 
@@ -44,5 +47,6 @@
 {{with .Problem}}<p class="alert">{{.}}</p>{{end}}
 {{with .Path}}<p class="path">{{.}}</p>{{end}}
 {{if .Exists}}<p class="alert">A file already exists at this path and is never overwritten. Change the title.</p>
+{{else if .Downloaded}}<p class="alert">You already downloaded this video: <span class="path">{{.Downloaded}}</span></p>
 {{else if .Duplicates}}<div class="alert">Probably already in the library:{{range .Duplicates}}<div class="path">{{.}}</div>{{end}}</div>{{end}}
 {{end}}

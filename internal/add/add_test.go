@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"clipparr/internal/download"
 	"clipparr/internal/library"
 	"clipparr/internal/web"
 )
@@ -123,7 +124,11 @@ func TestDialog(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	feature := New(NewYouTube("testdata/fake-yt-dlp.sh"), scanned)
+	queue, err := download.Open(download.Options{ConfigDir: t.TempDir(), Folder: scanned.Folder})
+	if err != nil {
+		t.Fatal(err)
+	}
+	feature := New(NewYouTube("testdata/fake-yt-dlp.sh"), scanned, queue)
 	if err := feature.Register(mux, shell); err != nil {
 		t.Fatal(err)
 	}
@@ -149,6 +154,22 @@ func TestDialog(t *testing.T) {
 	expect(get("/add/resolve?q="+link), `value="Linkin Park"`, `value="Numb"`, "already exists", "3:07")
 	expect(get("/add/preview?kind=concert&artist=Linkin+Park&title=Numb"), "Probably already in the library")
 	expect(get("/add/preview?kind=video&artist=..&title=x"), "other than dots")
+
+	post := func(title string) *httptest.ResponseRecorder {
+		form := url.Values{"id": {"kXYiU_JCYtU"}, "kind": {"video"}, "artist": {"Linkin Park"}, "title": {title}, "profile": {download.Profiles[0].ID}}
+		request := httptest.NewRequest(http.MethodPost, "/queue", strings.NewReader(form.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		return response
+	}
+	expect(post("Numb").Body.String(), "never overwritten")
+	if response := post("Numb again"); response.Header().Get("HX-Redirect") != "/activity/queue" {
+		t.Errorf("not queued: %s", response.Body)
+	}
+	if jobs := queue.Jobs(); len(jobs) != 1 || jobs[0].Duration != 187*time.Second {
+		t.Errorf("jobs: %+v", jobs)
+	}
 }
 
 func TestLikelyDuplicates(t *testing.T) {

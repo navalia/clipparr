@@ -1,0 +1,48 @@
+{{define "toolbar"}}{{end}}
+
+{{define "content"}}
+<h1>Queue</h1>
+<div hx-get="{{.Base}}activity/queue/table" hx-trigger="sse:queue">
+  {{template "queue-body" .}}
+</div>
+{{end}}
+
+{{define "queue-table"}}{{template "queue-body" .}}{{end}}
+
+{{define "queue-body"}}
+{{$base := .Base}}
+{{with .Data.Message}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if not .Data.Rows}}<p class="empty">The queue is empty.</p>{{else}}
+<table>
+  <thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Speed</th><th>Time left</th><th>Actions</th></tr></thead>
+  <tbody>
+    {{range .Data.Rows}}
+    <tr>
+      <td>{{template "job-name" .}}</td>
+      <td>{{.Kind}}</td>
+      <td class="status">
+        {{if eq .Status "failed"}}<span class="bad">Failed</span><div>{{.Error}}</div>
+        {{else if eq .Status "queued"}}Queued
+        {{else}}<div>{{.Step}}</div>
+          <progress max="100"{{if .Percent}} value="{{.Percent}}"{{end}} aria-label="Progress of {{.Title}}"></progress>
+          {{if .Percent}}<span>{{.Percent}}%</span>{{end}}
+        {{end}}
+      </td>
+      <td>{{.Speed}}</td>
+      <td>{{.TimeLeft}}</td>
+      <td class="actions">
+        {{if eq .Status "failed"}}
+        <form method="post" action="{{$base}}queue/{{.ID}}/retry" hx-post="{{$base}}queue/{{.ID}}/retry" hx-target="closest div[hx-get]">
+          <button id="retry-{{.ID}}" class="button">Retry</button>
+        </form>
+        {{end}}
+        <form method="post" action="{{$base}}queue/{{.ID}}/cancel" hx-post="{{$base}}queue/{{.ID}}/cancel" hx-target="closest div[hx-get]">
+          <button id="cancel-{{.ID}}" class="button">{{if eq .Status "failed"}}Remove{{else}}Cancel{{end}}</button>
+        </form>
+      </td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}
+{{end}}
