@@ -1,0 +1,7 @@
+# tools and local data
+/.tools/
+/.dev/
+/clipparr
+.env
+.env*.local
+.DS_Store

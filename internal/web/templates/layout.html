@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Current.Title}} - Clipparr</title>
+  <link rel="stylesheet" href="{{.Base}}static/app.css">
+</head>
+<body>
+  <header class="header">
+    <a class="logo" href="{{.Base}}">{{template "icon" "logo"}}<span>Clipparr</span></a>
+    <form class="search" action="{{.Base}}add" role="search">
+      {{template "icon" "search"}}
+      <input type="search" name="q" placeholder="Search or paste a link" aria-label="Search or paste a link">
+    </form>
+  </header>
+
+  <nav class="sidebar" aria-label="Main">
+    <ul>
+      {{range .Nav}}
+      {{$active := eq .Section $.Current.Section}}
+      <li{{if $active}} class="active"{{end}}>
+        <a class="nav-link" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Current.Path}} aria-current="page"{{end}}>{{template "icon" .Icon}}{{.Label}}</a>
+        {{if and $active .Children}}
+        <ul>
+          {{range .Children}}
+          <li><a class="nav-child" href="{{$.Base}}{{.Path}}"{{if eq .Path $.Current.Path}} aria-current="page"{{end}}>{{.Label}}</a></li>
+          {{end}}
+        </ul>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+  </nav>
+
+  <main class="content">
+    <div class="toolbar">
+      {{range .Current.Actions}}
+      <button type="button" class="tool" disabled>{{template "icon" .Icon}}<span>{{.Label}}</span></button>
+      {{end}}
+    </div>
+    <div class="page">
+      <h1>{{.Current.Title}}</h1>
+      <p class="empty">{{.Current.Empty}}</p>
+    </div>
+  </main>
+</body>
+</html>
