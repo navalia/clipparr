@@ -3,31 +3,42 @@
 {{define "content"}}
 {{$base := .Base}}
 <h1>History</h1>
-{{if not .Data.Rows}}<p class="empty">No history yet.</p>{{else}}
-<table>
-  <thead><tr><th>Item</th><th>Type</th><th>Result</th><th>Date</th><th>Actions</th></tr></thead>
+{{if not .Data.Rows}}
+<div class="blank">
+  {{template "icon" "activity"}}
+  <p>No history yet.</p>
+  <a class="button primary" href="{{$base}}add">Add a video</a>
+</div>
+{{else}}
+<div class="jobs">
+<table class="job-table history">
+  <thead><tr><th>Item</th><th class="col-result">Result</th><th class="col-date">Date</th><th class="col-actions"><span class="hidden">Actions</span></th></tr></thead>
   <tbody>
     {{range .Data.Rows}}
     <tr>
-      <td>{{template "job-name" .}}</td>
-      <td>{{.Kind}}</td>
-      <td class="status">
-        {{if eq .Status "completed"}}<span class="good">Completed</span>
-        {{else if eq .Status "cancelled"}}Cancelled
-        {{else}}<span class="bad">Failed</span><div>{{.Error}}</div>
-          {{with .ErrorDetail}}<details><summary>Details</summary><pre>{{.}}</pre></details>{{end}}
+      <td class="cell-item">
+        {{template "job-name" .}}
+        {{if eq .Status "failed"}}
+        <p class="job-error">{{.Error}}</p>
+        {{with .ErrorDetail}}<details><summary>Details</summary><pre>{{.}}</pre></details>{{end}}
         {{end}}
       </td>
-      <td>{{.Finished.Format "2 Jan 2006 15:04"}}</td>
-      <td class="actions">
+      <td class="cell-result">
+        {{if eq .Status "completed"}}<span class="pill good">Completed</span>
+        {{else if eq .Status "cancelled"}}<span class="pill">Cancelled</span>
+        {{else}}<span class="pill bad">Failed</span>{{end}}
+      </td>
+      <td class="cell-date"><time datetime="{{.Finished.Format "2006-01-02T15:04:05Z07:00"}}">{{.Finished.Format "2 Jan 2006, 15:04"}}</time></td>
+      <td class="cell-actions">
         {{if ne .Status "completed"}}
-        <form method="post" action="{{$base}}queue/{{.ID}}/retry"><button class="button">Retry</button></form>
+        <form method="post" action="{{$base}}queue/{{.ID}}/retry"><button class="button icon-button" title="Retry" aria-label="Retry {{.Title}}">{{template "icon" "refresh"}}</button></form>
         {{end}}
       </td>
     </tr>
     {{end}}
   </tbody>
 </table>
+</div>
 <p class="pages">
   {{if .Data.HasNewer}}<a class="button" href="{{$base}}activity/history?page={{.Data.Newer}}">Newer</a>{{end}}
   {{with .Data.Older}}<a class="button" href="{{$base}}activity/history?page={{.}}">Older</a>{{end}}

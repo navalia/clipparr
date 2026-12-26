@@ -9,34 +9,42 @@
 
 {{define "queue-body"}}
 {{$base := .Base}}
-<div hx-get="{{.Base}}activity/queue/table" hx-trigger="sse:queue{{if .Data.Busy}}, every 1s{{end}}" hx-swap="outerHTML">
+<div class="jobs" hx-get="{{.Base}}activity/queue/table" hx-trigger="sse:queue{{if .Data.Busy}}, every 1s{{end}}" hx-swap="outerHTML">
 {{with .Data.Message}}<p class="alert" role="alert">{{.}}</p>{{end}}
-{{if not .Data.Rows}}<p class="empty">The queue is empty.</p>{{else}}
-<table>
-  <thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Speed</th><th>Time left</th><th>Actions</th></tr></thead>
+{{if not .Data.Rows}}
+<div class="blank">
+  {{template "icon" "activity"}}
+  <p>The queue is empty.</p>
+  <a class="button primary" href="{{$base}}add">Add a video</a>
+</div>
+{{else}}
+<table class="job-table queue">
+  <thead><tr><th>Item</th><th class="col-progress">Progress</th><th class="col-actions"><span class="hidden">Actions</span></th></tr></thead>
   <tbody>
     {{range .Data.Rows}}
     <tr>
-      <td>{{template "job-name" .}}</td>
-      <td>{{.Kind}}</td>
-      <td class="status">
-        {{if eq .Status "failed"}}<span class="bad">Failed</span><div>{{.Error}}</div>
-        {{else if eq .Status "queued"}}Queued
-        {{else}}<div>{{.Step}}</div>
-          <progress max="100"{{if .Percent}} value="{{.Percent}}"{{end}} aria-label="Progress of {{.Title}}"></progress>
-          {{if .Percent}}<span>{{.Percent}}%</span>{{end}}
+      <td class="cell-item">
+        {{template "job-name" .}}
+        {{if eq .Status "failed"}}<p class="job-error">{{.Error}}</p>{{end}}
+      </td>
+      <td class="cell-progress">
+        {{if eq .Status "failed"}}<span class="pill bad">Failed</span>
+        {{else if eq .Status "queued"}}<span class="pill">Queued</span>
+        {{else}}
+        <p class="step"><span title="{{.Step}}">{{.Step}}</span><span>{{if .Percent}}{{.Percent}}%{{end}}</span></p>
+        <progress max="100"{{if .Percent}} value="{{.Percent}}"{{end}} aria-label="Progress of {{.Title}}"></progress>
+        <p class="step muted"><span>{{.Speed}}</span><span>{{with .TimeLeft}}{{.}} left{{end}}</span></p>
         {{end}}
       </td>
-      <td>{{.Speed}}</td>
-      <td>{{.TimeLeft}}</td>
-      <td class="actions">
+      <td class="cell-actions">
         {{if eq .Status "failed"}}
-        <form method="post" action="{{$base}}queue/{{.ID}}/retry" hx-post="{{$base}}queue/{{.ID}}/retry" hx-target="closest div[hx-get]">
-          <button id="retry-{{.ID}}" class="button">Retry</button>
+        <form method="post" action="{{$base}}queue/{{.ID}}/retry" hx-post="{{$base}}queue/{{.ID}}/retry" hx-target="closest div.jobs">
+          <button id="retry-{{.ID}}" class="button icon-button" title="Retry" aria-label="Retry {{.Title}}">{{template "icon" "refresh"}}</button>
         </form>
         {{end}}
-        <form method="post" action="{{$base}}queue/{{.ID}}/cancel" hx-post="{{$base}}queue/{{.ID}}/cancel" hx-target="closest div[hx-get]">
-          <button id="cancel-{{.ID}}" class="button">{{if eq .Status "failed"}}Remove{{else}}Cancel{{end}}</button>
+        <form method="post" action="{{$base}}queue/{{.ID}}/cancel" hx-post="{{$base}}queue/{{.ID}}/cancel" hx-target="closest div.jobs">
+          <button id="cancel-{{.ID}}" class="button icon-button danger" title="{{if eq .Status "failed"}}Remove{{else}}Cancel{{end}}"
+                  aria-label="{{if eq .Status "failed"}}Remove{{else}}Cancel{{end}} {{.Title}}">{{template "icon" "close"}}</button>
         </form>
       </td>
     </tr>

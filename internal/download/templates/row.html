@@ -1,4 +1,10 @@
 {{define "job-name"}}
-<div>{{.Artist}} - {{.Title}}</div>
-<div class="path">{{.Target}}</div>
+<div class="job">
+  <span class="job-thumb">{{if .Thumbnail}}<img id="thumb-{{.ID}}" hx-preserve="true" src="{{.Thumbnail}}" alt="" referrerpolicy="no-referrer">{{end}}</span>
+  <div class="job-text">
+    <p class="job-title" title="{{.Artist}} - {{.Title}}">{{.Artist}} - {{.Title}}</p>
+    <p class="job-meta"><span class="tag">{{.Kind}}</span>{{with .Quality}} <span class="tag">{{.}}</span>{{end}}</p>
+    <p class="job-path" title="{{.Target}}">{{.Target}}</p>
+  </div>
+</div>
 {{end}}

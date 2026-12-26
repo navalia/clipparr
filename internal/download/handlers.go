@@ -27,6 +27,7 @@ type row struct {
 	Job
 	Target   string
 	Kind     string
+	Quality  string
 	Percent  string
 	Speed    string
 	TimeLeft string
@@ -140,6 +141,9 @@ func (q *Queue) row(job Job) row {
 	shown := row{Job: job, Target: q.options.Folder(job.Request.Kind) + "/" + job.Path, Kind: "Music video"}
 	if job.Request.Kind == library.Concert {
 		shown.Kind = "Concert"
+	}
+	if profile, found := profileByID(job.Profile); found {
+		shown.Quality = profile.Label
 	}
 	if job.Status.Active() && job.Progress.Percent >= 0 {
 		shown.Percent = strconv.Itoa(int(job.Progress.Percent))
