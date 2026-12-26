@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"clipparr/internal/add"
 	"clipparr/internal/library"
 )
 
@@ -33,7 +34,7 @@ func TestRoutes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			handler, err := newHandler(tc.base, library.New(t.TempDir(), t.TempDir(), t.TempDir()))
+			handler, err := newHandler(tc.base, library.New(t.TempDir(), t.TempDir(), t.TempDir()), add.NewYouTube(""))
 			if err != nil {
 				t.Fatalf("newHandler(%q): %v", tc.base, err)
 			}
@@ -50,7 +51,7 @@ func TestRoutes(t *testing.T) {
 }
 
 func TestCrossOriginRescanIsRejected(t *testing.T) {
-	handler, err := newHandler("", library.New(t.TempDir(), t.TempDir(), t.TempDir()))
+	handler, err := newHandler("", library.New(t.TempDir(), t.TempDir(), t.TempDir()), add.NewYouTube(""))
 	if err != nil {
 		t.Fatal(err)
 	}

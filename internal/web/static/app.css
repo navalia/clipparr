@@ -213,3 +213,61 @@ th, td { padding: 8px; border-top: 1px solid var(--border); text-align: left; }
 th { border-top: 0; }
 tbody tr:hover { background: var(--bg-elevated); }
 .link:hover { color: var(--accent); }
+
+input, select, button { font-family: inherit; font-size: 14px; }
+.tool { font-size: 11px; }
+
+.button {
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.button.primary { border-color: var(--accent-fill); background: var(--accent-fill); }
+.button:disabled { opacity: 0.5; cursor: default; }
+
+.link-box { display: flex; gap: 8px; max-width: 720px; margin-bottom: 16px; }
+.link-box input { flex: 1; min-width: 0; }
+
+.link-box input,
+.field input,
+.field select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.modal {
+  width: min(720px, 94vw);
+  max-height: 90vh;
+  margin: auto;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.modal::backdrop { background: rgb(0 0 0 / 60%); }
+.modal-header, .modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 30px; }
+.modal-header { border-bottom: 1px solid var(--border); }
+.modal-header h2 { font-size: 18px; font-weight: 400; }
+.modal-footer { border-top: 1px solid var(--border); }
+.modal-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 30px; }
+.close { border: 0; background: none; color: var(--text); font-size: 24px; cursor: pointer; }
+
+.video { display: flex; gap: 16px; color: var(--text-muted); }
+.video img { width: 200px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; }
+
+fieldset { display: flex; gap: 20px; border: 0; }
+legend { float: left; width: 90px; font-weight: 700; }
+.field { display: flex; align-items: center; }
+.field > span { width: 90px; flex: none; font-weight: 700; }
+.field input, .field select { flex: 1; min-width: 0; }
+
+.path { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 13px; color: var(--text-muted); }
+#preview .alert { margin: 8px 0 0; }

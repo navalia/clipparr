@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"clipparr/internal/add"
 	"clipparr/internal/library"
 )
 
@@ -35,7 +36,7 @@ func run() error {
 		return err
 	}
 	videos := library.New(folders[0], folders[1], filepath.Join(folders[2], "cache"))
-	handler, err := newHandler(os.Getenv("BASE_PATH"), videos)
+	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, add.NewYouTube(os.Getenv("YTDLP_PATH")))
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}

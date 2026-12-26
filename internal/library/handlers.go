@@ -58,7 +58,7 @@ type detail struct {
 func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 	functions := map[string]any{
 		"size":     formatSize,
-		"duration": formatDuration,
+		"duration": FormatDuration,
 		"segment":  url.PathEscape,
 		"plural": func(count int, noun string) string {
 			if count == 1 {

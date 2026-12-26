@@ -1,0 +1,17 @@
+{{define "toolbar"}}{{end}}
+
+{{define "content"}}
+<h1>Add New</h1>
+<form class="link-box" action="{{.Base}}add">
+  <input type="search" name="q" value="{{.Data.Query}}" placeholder="Paste a YouTube video link" aria-label="YouTube video link">
+  <button class="button primary">Look up</button>
+</form>
+{{with .Data.Message}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if .Data.Resolve}}
+<div hx-get="{{.Base}}add/resolve?q={{.Data.Query}}" hx-trigger="load" hx-swap="outerHTML">
+  <p class="notice" role="status">Reading the video details…</p>
+</div>
+{{else if not .Data.Query}}
+<p class="empty">Paste a link to review it before downloading.</p>
+{{end}}
+{{end}}

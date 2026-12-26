@@ -37,7 +37,6 @@ var navigation = []navItem{
 }
 
 var placeholders = []placeholderScreen{
-	{Page{"Add New", "add", "add"}, "Paste a link or search YouTube.", nil},
 	{Page{"Queue", "activity", "activity/queue"}, "The queue is empty.", []action{{"Refresh", "refresh"}}},
 	{Page{"History", "activity", "activity/history"}, "No history yet.", []action{{"Refresh", "refresh"}}},
 	{Page{"Settings", "settings", "settings"}, "Nothing to configure yet.", []action{{"Save Changes", "save"}}},

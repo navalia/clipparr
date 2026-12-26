@@ -1,0 +1,48 @@
+{{define "dialog"}}
+{{if .Data.Error}}
+<p class="alert" role="alert">{{.Data.Error}}</p>
+{{else}}
+<dialog class="modal" data-modal aria-labelledby="add-title">
+  <div class="modal-header">
+    <h2 id="add-title">{{.Data.VideoTitle}}</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  <form id="add-form" class="modal-body" hx-get="{{.Base}}add/preview" hx-trigger="input changed delay:300ms, change"
+        hx-target="#preview" hx-sync="this:replace">
+    <div class="video">
+      {{with .Data.Thumbnail}}<img src="{{.}}" alt="" referrerpolicy="no-referrer">{{end}}
+      <p>{{.Data.Channel}}<br>{{.Data.Duration}}</p>
+    </div>
+    <fieldset>
+      <legend>Type</legend>
+      <label><input type="radio" name="kind" value="video"{{if eq .Data.Suggestion.Kind "video"}} checked{{end}}> Music video</label>
+      <label><input type="radio" name="kind" value="concert"{{if eq .Data.Suggestion.Kind "concert"}} checked{{end}}> Concert</label>
+    </fieldset>
+    <label class="field"><span>Artist</span>
+      <input name="artist" value="{{.Data.Suggestion.Artist}}" list="artists" autocomplete="off">
+    </label>
+    <datalist id="artists">{{range .Data.Artists}}<option value="{{.}}">{{end}}</datalist>
+    <label class="field"><span>Title</span>
+      <input name="title" value="{{.Data.Suggestion.Title}}" autocomplete="off">
+    </label>
+    <label class="field"><span>Quality</span>
+      <select name="profile">{{range .Data.Profiles}}<option value="{{.ID}}">{{.Label}}</option>{{end}}</select>
+    </label>
+    <div id="preview" aria-live="polite">{{template "preview-body" .Data.Preview}}</div>
+  </form>
+  <div class="modal-footer">
+    <span class="empty">Downloading arrives in the next step.</span>
+    <button type="button" class="button primary" disabled>Download</button>
+  </div>
+</dialog>
+{{end}}
+{{end}}
+
+{{define "preview"}}{{template "preview-body" .Data}}{{end}}
+
+{{define "preview-body"}}
+{{with .Problem}}<p class="alert">{{.}}</p>{{end}}
+{{with .Path}}<p class="path">{{.}}</p>{{end}}
+{{if .Exists}}<p class="alert">A file already exists at this path and is never overwritten. Change the title.</p>
+{{else if .Duplicates}}<div class="alert">Probably already in the library:{{range .Duplicates}}<div class="path">{{.}}</div>{{end}}</div>{{end}}
+{{end}}

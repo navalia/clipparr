@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{.Page.Title}} - Clipparr</title>
   <link rel="stylesheet" href="{{.Base}}static/app.css?v={{.Version}}">
+  <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
+  <script src="{{.Base}}static/htmx.min.js?v={{.Version}}" defer></script>
   <script src="{{.Base}}static/app.js?v={{.Version}}" defer></script>
 </head>
 <body>

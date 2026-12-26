@@ -17,3 +17,27 @@ for (const image of document.querySelectorAll(".poster img")) {
   if (image.complete && image.naturalWidth === 0) image.remove();
   image.addEventListener("error", () => image.remove());
 }
+
+// Dialogs arrive through htmx: open them as modals, which traps focus and closes on Escape.
+document.addEventListener("htmx:load", (event) => {
+  const root = event.detail.elt;
+  const dialog = root.matches("dialog[data-modal]") ? root : root.querySelector("dialog[data-modal]");
+  if (dialog && !dialog.open) dialog.showModal();
+});
+
+// Enter in a dialog field must not reload the page.
+document.addEventListener("submit", (event) => {
+  if (event.target.id === "add-form") event.preventDefault();
+});
+
+// htmx swaps nothing when a request fails: say so instead of waiting forever.
+for (const name of ["htmx:responseError", "htmx:sendError"]) {
+  document.addEventListener(name, (event) => {
+    const alert = document.createElement("p");
+    alert.className = "alert";
+    alert.setAttribute("role", "alert");
+    alert.textContent = "Clipparr did not answer. Check that it is running, then reload the page.";
+    const host = event.detail.elt.closest("dialog") || document.querySelector(".page");
+    host.prepend(alert);
+  });
+}

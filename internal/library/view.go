@@ -99,7 +99,8 @@ func formatSize(bytes int64) string {
 	return fmt.Sprintf("%.1f %s", value, suffix)
 }
 
-func formatDuration(d time.Duration) string {
+// FormatDuration writes a duration as m:ss or h:mm:ss, or a dash when unknown.
+func FormatDuration(d time.Duration) string {
 	if d <= 0 {
 		return "–"
 	}

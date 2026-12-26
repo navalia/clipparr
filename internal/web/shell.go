@@ -56,7 +56,7 @@ func New(basePath string) (*Shell, error) {
 	if trimmed := strings.Trim(basePath, "/"); trimmed != "" {
 		base = "/" + trimmed + "/"
 	}
-	version, err := assetVersion("static/app.css", "static/app.js")
+	version, err := assetVersion("static/app.css", "static/app.js", "static/htmx.min.js")
 	if err != nil {
 		return nil, err
 	}
@@ -103,6 +103,20 @@ func (t *Template) Render(w http.ResponseWriter, page Page, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if _, err := body.WriteTo(w); err != nil {
 		slog.Warn("write page", "page", page.Path, "error", err)
+	}
+}
+
+// Fragment writes one named template without the layout, for htmx to swap in.
+func (t *Template) Fragment(w http.ResponseWriter, name string, data any) {
+	var body bytes.Buffer
+	if err := t.set.ExecuteTemplate(&body, name, view{Base: t.shell.base, Data: data}); err != nil {
+		slog.Error("render fragment", "name", name, "error", err)
+		http.Error(w, "Could not render "+name+"; see the server log.", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if _, err := body.WriteTo(w); err != nil {
+		slog.Warn("write fragment", "name", name, "error", err)
 	}
 }
 

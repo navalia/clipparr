@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 export PATH="$PWD/.tools/go/bin:$PWD/.tools/bin:$PATH"
 export GOPATH="$PWD/.tools/gopath" GOCACHE="$PWD/.tools/gocache" GOTOOLCHAIN=local
 
+export YTDLP_PATH="${YTDLP_PATH:-$PWD/.tools/bin/yt-dlp}"
 export PORT="${PORT:-7979}"
 export BASE_PATH="${BASE_PATH:-/absproxy/$PORT}"
 export CONFIG_DIR="${CONFIG_DIR:-$PWD/.dev/config}"

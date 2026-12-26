@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create .dev/library with small generated videos named as in SPEC.md section 4.
+# Create .dev/library with small generated videos named like the real library.
 # Existing files are left alone.
 set -euo pipefail
 
@@ -29,19 +29,50 @@ make_video() {
     -c:v "$video" -c:a "$audio" -shortest "$target"
 }
 
-make_video "videos/Ember/Ember - Rising Star.mp4" 3
-make_video "videos/Lenora/Lenora - Open Sky (1991-2015 Live History).mp4" 4
-make_video "videos/Linkin Park/Linkin Park - Numb.mp4" 3
-make_video "videos/Linkin Park/Linkin Park - Numb ⧸ Encore.mp4" 4
-make_video "videos/Linkin Park/Linkin Park - P5hng Me A＊Wy (Live In Texas).mp4" 5
-make_video "videos/Linkin Park/Linkin Park - Papercut.mkv" 3
-make_video "videos/Linkin Park/Linkin Park - What I've Done.mp4" 3
+# The file names of the real library, as listed on the server on 2026-12-26.
+while IFS= read -r file; do
+  case $file in
+    concerts/*) make_video "$file" 20 ;;
+    *) make_video "$file" 3 ;;
+  esac
+done <<'LIST'
+videos/Linkin Park/Linkin Park - P5hng Me A＊Wy (Live In Texas).mp4
+videos/Linkin Park/Linkin Park - What I've Done.mp4
+videos/Linkin Park/Linkin Park - Waiting For The End.mp4
+videos/Linkin Park/Linkin Park - New Divide.mp4
+videos/Linkin Park/Linkin Park - Leave Out All The Rest.mp4
+videos/Linkin Park/Linkin Park - Numb ⧸ Encore.mp4
+videos/Linkin Park/Linkin Park - CASTLE OF GLASS.mp4
+videos/Linkin Park/Linkin Park - BURN IT DOWN.mp4
+videos/Linkin Park/Linkin Park - Numb.mp4
+videos/Linkin Park/Linkin Park - Faint.mp4
+videos/Linkin Park/Linkin Park - From The Inside.mp4
+videos/Linkin Park/Linkin Park - Breaking the Habit.mp4
+videos/Linkin Park/Linkin Park - Somewhere I Belong.mp4
+videos/Linkin Park/Linkin Park - Bleed It Out.mp4
+videos/Linkin Park/Linkin Park - Papercut.mkv
+videos/Linkin Park/Linkin Park - Sharp Edges (One More Light Live).mkv
+videos/Linkin Park/Linkin Park - Two Faced.mkv
+videos/Ember/Ember - Rising Star.mp4
+videos/Lenora/Lenora - Open Sky (1991-2015 Live History).mp4
+videos/Lenora/Lenora - Paper Boats.mp4
+videos/Lenora/Lenora - Never Mind.mp4
+videos/Lenora/Lenora - On My Mind.mp4
+videos/Lenora/Lenora - Featherweight.mp4
+concerts/Linkin Park/Linkin Park - Live In Texas 2003.mp4
+concerts/Linkin Park/Linkin Park - Live at Milton Keynes 2008.mp4
+concerts/Linkin Park/Linkin Park - iTunes Festival 2011.mp4
+concerts/Linkin Park/Linkin Park - Carson, Honda Civic Tour 2012.mp4
+concerts/Linkin Park/Linkin Park - Birmingham UK 2017.mp4
+concerts/Linkin Park/Linkin Park - Club Nokia X-Games 2012.mp4
+concerts/Linkin Park/Linkin Park - Live at Pinkpop 2007.webm
+concerts/Linkin Park/Linkin Park - Live at Pinkpop 2012.webm
+concerts/Lenora/Lenora - LENOLIVE - Arena 2008.mp4
+concerts/Indigo Harbour Band/Indigo Harbour Band - Live Riverside 2010.mp4
+LIST
 
-make_video "concerts/Indigo Harbour Band/Indigo Harbour Band - Live Riverside 2010.mp4" 20
-make_video "concerts/Lenora/Lenora - LENOLIVE - Arena 2008.mp4" 25
-make_video "concerts/Linkin Park/Linkin Park - Carson, Honda Civic Tour 2012.mp4" 20
-make_video "concerts/Linkin Park/Linkin Park - Live at Pinkpop 2007.webm" 10
-make_video "concerts/Linkin Park/Linkin Park - Live In Texas 2003.mp4" 30
+# macOS leftovers, which the scan must ignore.
+touch "$library/videos/.DS_Store" "$library/concerts/.DS_Store"
 
 # One artist has its own poster; the others show a frame.
 poster="$library/videos/Lenora/poster.jpg"
