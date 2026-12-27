@@ -20,9 +20,13 @@
     <label><input type="radio" name="kind" value="video"{{if eq .Data.Suggestion.Kind "video"}} checked{{end}}><span>Music video</span></label>
     <label><input type="radio" name="kind" value="concert"{{if eq .Data.Suggestion.Kind "concert"}} checked{{end}}><span>Concert</span></label>
   </div>
-  <label class="stack">Artist
-    <input name="artist" value="{{.Data.Suggestion.Artist}}" list="artists" autocomplete="off">
-  </label>
+  <div class="stack">
+    <label for="add-artist">Artist</label>
+    <div class="dropdown editable">
+      <input id="add-artist" name="artist" value="{{.Data.Suggestion.Artist}}" data-options="artists" autocomplete="off">
+      <span id="artist-state">{{template "artist-badge" .Data.Preview.Badge}}</span>
+    </div>
+  </div>
   <datalist id="artists">{{range .Data.Artists}}<option value="{{.}}">{{end}}</datalist>
   <label class="stack">Title
     <input name="title" value="{{.Data.Suggestion.Title}}" autocomplete="off">
@@ -49,7 +53,9 @@
 
 {{define "add-error"}}<p class="alert" role="alert">{{.Data}}</p>{{end}}
 
-{{define "preview"}}{{template "preview-body" .Data}}{{end}}
+{{define "preview"}}{{template "preview-body" .Data}}<span id="artist-state" hx-swap-oob="true">{{template "artist-badge" .Data.Badge}}</span>{{end}}
+
+{{define "artist-badge"}}{{if .Use}}<button type="button" class="tint {{.Tint}}" data-set-artist="{{.Use}}" title="Use {{.Use}} as the artist">{{.Text}}</button>{{else if .Tint}}<span class="tint {{.Tint}}">{{.Text}}</span>{{end}}{{end}}
 
 {{define "preview-body"}}
 {{with .Problem}}<p class="alert">{{.}}</p>{{end}}

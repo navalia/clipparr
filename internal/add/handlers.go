@@ -67,7 +67,29 @@ type row struct {
 	InQueue   bool
 }
 
+// artistBadge tells whether the typed artist is already in the library.
+type artistBadge struct {
+	// Tint is "success", "warning", "error", or empty when there is no name to judge.
+	Tint, Text string
+	// Use is the artist a click on the badge writes in the form, or empty.
+	Use string
+}
+
+func badgeOf(snapshot library.Snapshot, artist string) artistBadge {
+	if _, err := library.Sanitise(artist); err != nil {
+		return artistBadge{}
+	}
+	switch found, like := snapshot.Resembles(artist); found {
+	case library.KnownArtist:
+		return artistBadge{Tint: "success", Text: "In library"}
+	case library.SimilarArtist:
+		return artistBadge{Tint: "error", Text: "Similar to " + like, Use: like}
+	}
+	return artistBadge{Tint: "warning", Text: "New"}
+}
+
 type preview struct {
+	Badge      artistBadge
 	Path       string
 	Problem    string
 	Exists     bool
@@ -308,15 +330,17 @@ func (a *Add) preview(id string, chosen suggestion) preview {
 		return preview{Problem: "Choose Music video or Concert."}
 	}
 	video, _ := a.recall(id) // A forgotten video only lacks its year here.
+	badge := badgeOf(a.library.Snapshot(), chosen.Artist)
 	year := download.Request{UploadDate: video.UploadDate}.Year()
 	relative, err := library.RelativePath(library.NamingOf(a.store.Media().Naming, chosen.Kind), chosen.Artist, chosen.Title, year, download.Extension)
 	if errors.Is(err, library.ErrEmptyName) {
-		return preview{Problem: "Artist and title need at least one character other than dots."}
+		return preview{Badge: badge, Problem: "Artist and title need at least one character other than dots."}
 	}
 	if err != nil {
-		return preview{Problem: web.Sentence(err)}
+		return preview{Badge: badge, Problem: web.Sentence(err)}
 	}
 	found := preview{
+		Badge:  badge,
 		Path:   filepath.Join(a.library.Folder(chosen.Kind), relative),
 		Exists: a.library.Exists(chosen.Kind, relative),
 	}

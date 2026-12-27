@@ -161,7 +161,9 @@ func TestDialog(t *testing.T) {
 	expect(get("/add/search?q=botcheck"), "not a bot")
 	expect(get("/add/resolve?q="+link+"&kind=concert"), `value="concert" checked`)
 	expect(get("/add/resolve?q="+link), `value="Linkin Park"`, `value="r2160-av1"`, `value="r1080-h264" selected`, "youtube-nocookie.com/embed/kXYiU_JCYtU", `value="Numb"`, "already exists", "3:07")
-	expect(get("/add/preview?kind=concert&artist=Linkin+Park&title=Numb"), "Probably already in the library")
+	expect(get("/add/preview?kind=concert&artist=Linkin+Park&title=Numb"), "Probably already in the library", `class="tint success">In library`)
+	expect(get("/add/preview?kind=video&artist=Linkin+Prak&title=x"), `class="tint error" data-set-artist="Linkin Park"`, ">Similar to Linkin Park</button>")
+	expect(get("/add/preview?kind=video&artist=Subsonica&title=x"), `class="tint warning">New`)
 	expect(get("/add/preview?kind=video&artist=..&title=x"), "other than dots")
 
 	post := func(title string) *httptest.ResponseRecorder {

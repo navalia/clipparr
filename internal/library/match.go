@@ -82,3 +82,84 @@ func (s Snapshot) Spelling(name string) string {
 	}
 	return name
 }
+
+// Resemblance says how an artist compares with those already in the library.
+type Resemblance int
+
+const (
+	// NewArtist is one the library has nothing like.
+	NewArtist Resemblance = iota
+	// SimilarArtist is close to one the library has: maybe the same, written another way.
+	SimilarArtist
+	// KnownArtist has a folder under this name.
+	KnownArtist
+)
+
+// Resembles compares name with the artists of the library. like is the one it is, or
+// seems to be, and empty for a new artist.
+func (s Snapshot) Resembles(name string) (found Resemblance, like string) {
+	safe, err := Sanitise(name)
+	if err != nil {
+		return NewArtist, ""
+	}
+	for _, known := range s.Artists() {
+		if Fold(known) == Fold(safe) {
+			return KnownArtist, known
+		}
+		if like == "" && similarNames(artistWords(known), artistWords(safe)) {
+			found, like = SimilarArtist, known
+		}
+	}
+	return found, like
+}
+
+// artistWords drops what writers of a name often disagree on: punctuation, "the", "and".
+func artistWords(name string) []string {
+	words := strings.FieldsFunc(Fold(name), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
+	return slices.DeleteFunc(words, func(word string) bool { return word == "the" || word == "and" || word == "e" })
+}
+
+// similarNames reports whether two names differ by spacing, by added words such as a
+// guest artist, or by a typing mistake or two.
+func similarNames(a, b []string) bool {
+	if len(a) == 0 || len(b) == 0 {
+		return false
+	}
+	if len(a) > len(b) {
+		a, b = b, a
+	}
+	short, long := []rune(strings.Join(a, "")), []rune(strings.Join(b, ""))
+	// A very short name is inside too many others to mean anything.
+	if len(short) < 4 {
+		return string(short) == string(long)
+	}
+	if slices.Equal(a, b[:len(a)]) {
+		return true
+	}
+	allowed := 1
+	if len(short) >= 8 {
+		allowed = 2
+	}
+	return distance(short, long) <= allowed
+}
+
+// distance counts the letters to add, remove or change to turn a into b.
+func distance(a, b []rune) int {
+	row := make([]int, len(b)+1)
+	for j := range row {
+		row[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		diagonal := row[0]
+		row[0] = i
+		for j := 1; j <= len(b); j++ {
+			changed := diagonal
+			if a[i-1] != b[j-1] {
+				changed++
+			}
+			diagonal = row[j]
+			row[j] = min(changed, row[j]+1, row[j-1]+1)
+		}
+	}
+	return row[len(b)]
+}

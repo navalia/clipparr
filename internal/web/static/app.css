@@ -261,6 +261,12 @@ html:has(dialog[open]) { overflow: hidden; }
 
 .badge { margin-left: auto; padding: 0 7px; border-radius: 4px; background: var(--accent-fill); color: var(--text); font-size: 11px; }
 .badge:empty { display: none; }
+.tint { padding: 0 8px; border: 1px solid currentColor; border-radius: 10px; background: color-mix(in srgb, currentColor 15%, transparent); font-size: 11px; font-weight: 400; overflow-wrap: anywhere; }
+.tint.success { color: var(--ok); }
+.tint.warning { color: var(--warning); }
+.tint.error { color: var(--danger); }
+button.tint { font-family: inherit; cursor: pointer; }
+button.tint:hover { background: color-mix(in srgb, currentColor 30%, transparent); }
 td { vertical-align: top; }
 .good { color: var(--ok); }
 .bad { color: var(--danger); }
@@ -561,3 +567,21 @@ a.button { display: inline-block; color: var(--text); text-decoration: none; }
 .loading .spinner { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
 .more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; color: var(--text-muted); }
 .title-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+
+/* Dropdowns, as Radarr draws them. */
+.dropdown { position: relative; width: 100%; min-width: 0; font-weight: 400; }
+.dropdown::after { content: ""; position: absolute; top: 50%; right: 14px; width: 6px; height: 6px; margin-top: -5px; border: solid var(--text-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.dropdown-face { display: block; width: 100%; height: 35px; overflow: hidden; padding: 6px 36px 6px 16px; border: 1px solid var(--table-border); border-radius: 4px; background: var(--bg-elevated); color: var(--text); text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.dropdown.editable { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); }
+.dropdown.editable:focus-within { border-color: var(--accent); }
+.dropdown.editable input { flex: 1; min-width: 0; border: 0; background: none; outline: none; }
+/* The badge stays clear of the arrow. */
+.dropdown.editable > span { display: flex; max-width: 60%; margin-right: 34px; }
+.dropdown.editable .tint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 18px; }
+.stack .dropdown-face { border-color: var(--border); background: var(--bg); }
+#add-dialog .dropdown-face { height: 40px; }
+.dropdown-face:focus-visible, .dropdown-face[aria-expanded="true"] { border-color: var(--accent); }
+.dropdown-list { position: absolute; z-index: 30; top: calc(100% + 2px); right: 0; left: 0; max-height: 240px; margin: 0; padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--table-border); border-radius: 4px; background: var(--bg-raised); box-shadow: 0 8px 20px rgb(0 0 0 / 45%); list-style: none; }
+.dropdown-list li { padding: 8px 16px; color: var(--text); overflow-wrap: anywhere; cursor: pointer; }
+.dropdown-list li[aria-selected="true"] { background: var(--accent-fill); }
+.dropdown-list li:hover, .dropdown-list li.active { background: var(--table-border); }

@@ -42,6 +42,16 @@ document.addEventListener("htmx:load", (event) => {
   dialog.addEventListener("close", () => dialog.remove());
 });
 
+// A badge proposing another spelling of the artist writes it in the field.
+document.addEventListener("click", (event) => {
+  const badge = event.target.closest("[data-set-artist]");
+  if (!badge) return;
+  const field = badge.closest("form").elements.artist;
+  field.value = badge.dataset.setArtist;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.focus();
+});
+
 // Buttons that close their dialog from inside another form.
 document.addEventListener("click", (event) => {
   event.target.closest("[data-close]")?.closest("dialog").close();
