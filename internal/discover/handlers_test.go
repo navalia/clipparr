@@ -30,7 +30,7 @@ func TestPages(t *testing.T) {
 	}
 	for path, want := range map[string]string{
 		"/add/discover/artists?q=simon": `href="/base/add/discover/artist/f59c5520-5f46-4d2c-b2c4-822eabf53419?name=Simon%20%26%20Garfunkel&kind=video"`,
-		"/add/discover/artist/f59c5520-5f46-4d2c-b2c4-822eabf53419/entries?name=Simon+%26+Garfunkel": `href="/base/add?artist=Simon&#43;%26&#43;Garfunkel&amp;kind=video&amp;q=Simon&#43;%26&#43;Garfunkel&#43;The&#43;Boxer&#43;%231&amp;title=The&#43;Boxer&#43;%231"`,
+		"/add/discover/artist/f59c5520-5f46-4d2c-b2c4-822eabf53419/entries?name=Simon+%26+Garfunkel": `href="/base/add?kind=video&amp;q=Simon&#43;%26&#43;Garfunkel&#43;The&#43;Boxer&#43;%231"`,
 	} {
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))

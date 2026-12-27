@@ -158,10 +158,6 @@ if (addDialog) {
 // Switching between Music video and Concert searches again at once.
 const addSearch = document.querySelector(".add-search");
 if (addSearch) {
-  // New words are a new search: the names Discover gave no longer apply.
-  addSearch.elements.q.addEventListener("input", () => {
-    for (const field of addSearch.querySelectorAll('input[type="hidden"], .notice')) field.remove();
-  });
   addSearch.addEventListener("change", (event) => {
     const query = addSearch.elements.q.value.trim();
     // A link does not depend on the type: sending it again would only reopen the dialog.

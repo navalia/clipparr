@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"embed"
 	"errors"
-	"html/template"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -47,38 +46,12 @@ type addPage struct {
 	Resolve bool
 	Search  bool
 	Message string
-	// Known is the artist and title Discover asked for.
-	Known known
-}
-
-// known is an artist and title that need no guessing from a video's title.
-type known struct {
-	Artist string
-	Title  string
-}
-
-// knownIn reads them from a request; both or neither.
-func knownIn(query url.Values) known {
-	found := known{query.Get("artist"), query.Get("title")}
-	if found.Artist == "" || found.Title == "" || len(found.Artist) > queryLimit || len(found.Title) > queryLimit {
-		return known{}
-	}
-	return found
-}
-
-// Query is what keeps them through the next request.
-func (k known) Query() template.URL {
-	if k == (known{}) {
-		return ""
-	}
-	return template.URL("&" + url.Values{"artist": {k.Artist}, "title": {k.Title}}.Encode())
 }
 
 type results struct {
 	Kind  library.Kind
 	Rows  []row
 	Error string
-	Known known
 }
 
 type row struct {
@@ -128,14 +101,10 @@ func (a *Add) Register(mux *http.ServeMux, shell *web.Shell) error {
 	}
 	mux.HandleFunc("GET /add", func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
-		shown := a.page(query.Get("q"), library.Kind(query.Get("kind")))
-		shown.Known = knownIn(query)
-		view.Render(w, page, shown)
+		view.Render(w, page, a.page(query.Get("q"), library.Kind(query.Get("kind"))))
 	})
 	mux.HandleFunc("GET /add/search", func(w http.ResponseWriter, r *http.Request) {
-		found := a.search(r)
-		found.Known = knownIn(r.URL.Query())
-		view.Fragment(w, "results", found)
+		view.Fragment(w, "results", a.search(r))
 	})
 	mux.HandleFunc("GET /add/resolve", func(w http.ResponseWriter, r *http.Request) {
 		view.Fragment(w, "dialog", a.resolve(r))
@@ -261,9 +230,6 @@ func (a *Add) resolve(r *http.Request) dialog {
 	suggested := suggest(video, artists)
 	if fromSearch {
 		suggested.Kind = chosenKind(kind)
-	}
-	if given := knownIn(r.URL.Query()); given != (known{}) {
-		suggested.Artist, suggested.Title = given.Artist, given.Title
 	}
 	offered := qualities(video)
 	if len(offered) == 0 {
