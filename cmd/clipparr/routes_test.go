@@ -6,11 +6,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"clipparr/internal/add"
 	"clipparr/internal/auth"
+	"clipparr/internal/connectors"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
 	"clipparr/internal/settings"
@@ -35,7 +37,7 @@ func testHandler(t *testing.T, base string) (http.Handler, error) {
 	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), store, login, system.Options{
 		YtDlp: system.PrepareYtDlp(context.Background(), "true", t.TempDir()), Log: system.NewLog(slog.DiscardHandler, 1),
 		Folders: []system.Folder{{Label: "Config", Path: t.TempDir()}},
-	})
+	}, connectors.Options{Cookies: filepath.Join(t.TempDir(), "cookies.txt"), YtDlp: "true"})
 	if err != nil {
 		return nil, err
 	}
@@ -84,6 +86,7 @@ func TestRoutes(t *testing.T) {
 		{"yt-dlp block", "", "GET", "/system/ytdlp", http.StatusOK, "Version"},
 		{"logs", "", "GET", "/system/logs?level=error", http.StatusOK, "Nothing to show."},
 		{"profiles", "", "GET", "/settings/profiles", http.StatusOK, "Default Profile"},
+		{"connectors", "", "GET", "/settings/connectors", http.StatusOK, "secondary account"},
 		{"general", "", "GET", "/settings/general", http.StatusOK, "Authentication Required"},
 		{"unknown page", "", "GET", "/nope", http.StatusNotFound, "Page not found"},
 		{"unknown artist", "", "GET", "/library/videos/artist/nobody", http.StatusNotFound, "not in the library"},

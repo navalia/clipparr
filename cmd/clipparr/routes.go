@@ -6,6 +6,7 @@ import (
 
 	"clipparr/internal/add"
 	"clipparr/internal/auth"
+	"clipparr/internal/connectors"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
 	"clipparr/internal/settings"
@@ -14,13 +15,14 @@ import (
 )
 
 // newHandler joins every feature's routes under basePath.
-func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube, store *settings.Store, login *auth.Auth, status system.Options) (http.Handler, error) {
+func newHandler(basePath string, videos *library.Library, queue *download.Queue, youtube add.YouTube, store *settings.Store, login *auth.Auth, status system.Options, accounts connectors.Options) (http.Handler, error) {
 	shell, err := web.New(basePath)
 	if err != nil {
 		return nil, err
 	}
 	shell.Warn(status.Problems)
 	status.Hold = queue.Hold
+	accounts.Store, accounts.Hold = store, queue.Hold
 	videos.Guard(queue.Busy)
 	videos.Configure(store.Media)
 	mux := http.NewServeMux()
@@ -37,6 +39,9 @@ func newHandler(basePath string, videos *library.Library, queue *download.Queue,
 	}
 	if err := store.Register(mux, shell, settingsOptions(videos)); err != nil {
 		return nil, fmt.Errorf("register settings: %w", err)
+	}
+	if err := connectors.Register(mux, shell, accounts); err != nil {
+		return nil, fmt.Errorf("register connectors: %w", err)
 	}
 	if err := login.Register(mux, shell); err != nil {
 		return nil, fmt.Errorf("register auth: %w", err)

@@ -511,3 +511,17 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
 .renames .new { color: var(--text); }
 .renames .new::before { content: "+ "; color: var(--ok); }
 .rename-footer { position: sticky; bottom: 0; background: var(--bg-elevated); }
+
+/* Connectors */
+.connector { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
+.connector .alert { margin: 0; }
+.alert.warning { border-color: var(--warning); color: var(--warning); }
+.connector h3 { font-size: 15px; }
+.actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.confirm-inline summary { display: inline-block; list-style: none; }
+.confirm-inline summary::-webkit-details-marker { display: none; }
+.confirm-inline form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.steps { padding-left: 20px; }
+.upload { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.upload .stack { align-self: stretch; }
+.upload textarea { padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-elevated); color: var(--text); font-weight: 400; resize: vertical; }

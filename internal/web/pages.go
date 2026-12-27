@@ -22,6 +22,7 @@ var navigation = []navItem{
 	{Label: "Settings", Icon: "settings", Path: "settings/media", Section: "settings", Children: []navItem{
 		{Label: "Media Management", Path: "settings/media"},
 		{Label: "Profiles", Path: "settings/profiles"},
+		{Label: "Connectors", Path: "settings/connectors"},
 		{Label: "General", Path: "settings/general"},
 	}},
 	{Label: "System", Icon: "system", Path: "system/status", Section: "system", Children: []navItem{

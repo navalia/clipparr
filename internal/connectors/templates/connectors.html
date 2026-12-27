@@ -1,0 +1,44 @@
+{{define "toolbar"}}{{end}}
+
+{{define "content"}}
+{{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if .Data.Saved}}<p class="notice" role="status">Saved.</p>{{end}}
+
+<section class="group connector">
+  <h2>YouTube</h2>
+  <p class="alert warning"><strong>Your account can be suspended.</strong> YouTube may suspend an account whose cookies are used to download. Use a secondary account, never your main one.</p>
+
+  {{if .Data.Connected}}
+  <p><span class="good">Connected.</span>{{if not .Data.Uploaded.IsZero}} Cookies uploaded on {{.Data.Uploaded.Format "2 Jan 2006, 15:04"}}.{{end}}</p>
+  <div class="actions">
+    <button type="button" class="button primary" hx-post="{{.Base}}settings/connectors/youtube/test" hx-target="#test-result" hx-disabled-elt="this"><span class="spinner"></span> Test</button>
+    <details class="confirm-inline">
+      <summary class="button danger">Disconnect</summary>
+      <form method="post" action="{{.Base}}settings/connectors/youtube/disconnect">
+        <p>Delete the cookies from Clipparr?</p>
+        <button class="button danger">Delete cookies</button>
+      </form>
+    </details>
+  </div>
+  <div id="test-result" aria-live="polite"></div>
+  {{else}}
+  <p class="muted">Not connected. Public videos work without an account; some, such as age-restricted ones, need it.</p>
+  {{end}}
+
+  <h3>{{if .Data.Connected}}Replace the cookies{{else}}Connect an account{{end}}</h3>
+  <ol class="steps">
+    <li>In a private browser window, sign in to YouTube with the secondary account.</li>
+    <li>In the same tab, open <code>youtube.com/robots.txt</code>.</li>
+    <li>With a cookies export extension, save the cookies of <code>youtube.com</code> as <code>cookies.txt</code> (Netscape format).</li>
+    <li>Close the private window without signing out, then upload the file here.</li>
+  </ol>
+  <form class="upload" method="post" enctype="multipart/form-data" action="{{.Base}}settings/connectors/youtube">
+    <label class="stack">cookies.txt <input type="file" name="file" accept=".txt,text/plain"></label>
+    <label class="stack">or paste its content <textarea name="pasted" rows="5" spellcheck="false" autocomplete="off" class="mono"></textarea></label>
+    <button class="button primary">Save cookies</button>
+  </form>
+  <p class="muted">Only the YouTube and Google cookies are kept, in a file only Clipparr can read.</p>
+</section>
+{{end}}
+
+{{define "test-result"}}<p class="{{if .Data.Good}}good{{else}}alert{{end}}" role="status">{{.Data.Message}}</p>{{end}}

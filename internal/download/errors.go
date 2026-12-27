@@ -23,8 +23,8 @@ func (f *Failure) Unwrap() error { return f.Cause }
 
 // knownOutput maps text in yt-dlp's output to what to tell the user.
 var knownOutput = []struct{ fragment, code, message string }{
-	{"not a bot", "bot_check", "YouTube asks to confirm you are not a bot. Wait a while, or add a cookies file."},
-	{"confirm your age", "age_restricted", "This video is age restricted and needs the cookies of a signed-in account."},
+	{"not a bot", "bot_check", "YouTube asks to confirm you are not a bot. Wait a while, or connect an account under Settings → Connectors."},
+	{"confirm your age", "age_restricted", "This video is age restricted and needs a signed-in account: connect one under Settings → Connectors."},
 	{"Private video", "private", "This video is private."},
 	{"members-only", "members_only", "This video is for channel members only."},
 	{"Join this channel", "members_only", "This video is for channel members only."},
