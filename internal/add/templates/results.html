@@ -12,7 +12,9 @@
     {{range .Data.Rows}}
     <tr>
       <td class="thumb">{{with .Thumbnail}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}</td>
-      <td class="name"><a class="link" href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a></td>
+      <td class="name"><button type="button" class="link title-button" data-open-add
+                hx-get="{{$.Base}}add/resolve?q={{urlquery .URL}}&kind={{$.Data.Kind}}" hx-target="#add-content"
+                hx-sync="#add-dialog:replace">{{.Title}}</button></td>
       <td class="channel">{{.Channel}}{{if .Verified}} <span title="Verified channel">✓</span>{{end}}</td>
       <td class="length">{{.Duration}}</td>
       <td class="views">{{.Views}}</td>
