@@ -18,11 +18,20 @@ for (const image of document.querySelectorAll(".poster img")) {
   image.addEventListener("error", () => image.remove());
 }
 
+// Opening a dialog focuses its first button, the close one: give the focus to the dialog
+// itself instead. A button marked autofocus keeps it.
+const openModal = (dialog) => {
+  dialog.showModal();
+  if (!document.activeElement?.matches(".close")) return;
+  dialog.tabIndex = -1;
+  dialog.focus();
+};
+
 // Dialogs arrive through htmx: open them as modals, which traps focus and closes on Escape.
 document.addEventListener("htmx:load", (event) => {
   const root = event.detail.elt;
   const dialog = root.matches("dialog[data-modal]") ? root : root.querySelector("dialog[data-modal]");
-  if (dialog && !dialog.open) dialog.showModal();
+  if (dialog && !dialog.open) openModal(dialog);
   const video = dialog?.querySelector("video");
   if (!video) return;
   video.addEventListener("error", () => {
@@ -149,7 +158,7 @@ if (addDialog) {
   const loading = document.getElementById("add-loading");
   const open = () => {
     content.replaceChildren(loading.content.cloneNode(true));
-    if (!addDialog.open) addDialog.showModal();
+    if (!addDialog.open) openModal(addDialog);
   };
   // Removing the content also stops the preview, which would play on behind a closed dialog.
   addDialog.addEventListener("close", () => content.replaceChildren());
