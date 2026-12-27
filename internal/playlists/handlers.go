@@ -1,4 +1,5 @@
-// Package playlists browses the playlists of a connected account, to search their songs.
+// Package playlists browses the playlists and the catalogue of the connected Spotify
+// account, to search their songs on YouTube.
 package playlists
 
 import (
@@ -41,10 +42,12 @@ type listPage struct {
 }
 
 type songs struct {
-	ID           string
-	Rows         []row
-	Next, Offset int
-	Error        string
+	Rows []row
+	// More and Retry are the addresses of the following rows and of these ones again.
+	More, Retry string
+	// First says nothing was listed before these rows.
+	First bool
+	Error string
 }
 
 type row struct {
@@ -62,7 +65,7 @@ func Register(mux *http.ServeMux, shell *web.Shell, spotify *connectors.Spotify,
 	if err != nil {
 		return err
 	}
-	single, err := shell.Template(nil, templates, "templates/playlist.html")
+	single, err := shell.Template(nil, templates, "templates/playlist.html", "templates/rows.html")
 	if err != nil {
 		return err
 	}
@@ -97,7 +100,7 @@ func Register(mux *http.ServeMux, shell *web.Shell, spotify *connectors.Spotify,
 	mux.HandleFunc("GET /add/playlists/{id}/songs", func(w http.ResponseWriter, r *http.Request) {
 		single.Fragment(w, "songs", findSongs(r, spotify, videos))
 	})
-	return nil
+	return registerSearch(mux, shell, spotify, videos)
 }
 
 func offsetOf(r *http.Request) int {
@@ -109,20 +112,32 @@ func offsetOf(r *http.Request) int {
 }
 
 func findSongs(r *http.Request, spotify *connectors.Spotify, videos *library.Library) songs {
-	found := songs{ID: r.PathValue("id"), Offset: offsetOf(r)}
-	if !playlistID.MatchString(found.ID) {
+	id, offset := r.PathValue("id"), offsetOf(r)
+	found := songs{First: offset == 0}
+	if !playlistID.MatchString(id) {
 		found.Error = "This playlist address is not complete. Open Playlists again."
 		return found
 	}
-	tracks, next, err := spotify.Tracks(r.Context(), found.ID, found.Offset)
+	address := "add/playlists/" + id + "/songs?offset="
+	found.Retry = address + strconv.Itoa(offset)
+	tracks, next, err := spotify.Tracks(r.Context(), id, offset)
 	if err != nil {
-		slog.Warn("list a playlist", "playlist", found.ID, "error", err)
+		slog.Warn("list a playlist", "playlist", id, "error", err)
 		found.Error = web.Sentence(err)
 		return found
 	}
-	found.Next = next
+	if next > 0 {
+		found.More = address + strconv.Itoa(next)
+	}
+	found.Rows = rowsOf(tracks, videos)
+	return found
+}
+
+// rowsOf marks the songs the library has and prepares their search.
+func rowsOf(tracks []connectors.Track, videos *library.Library) []row {
 	snapshot := videos.Snapshot()
 	items := snapshot.ItemsOf(library.Video)
+	var rows []row
 	for _, track := range tracks {
 		shown := row{Title: track.Title, Artists: strings.Join(track.Artists, ", ")}
 		// The first artist names the folder.
@@ -132,7 +147,7 @@ func findSongs(r *http.Request, spotify *connectors.Spotify, videos *library.Lib
 		}
 		shown.Query = add.Query(library.Video, artist, track.Title)
 		shown.InLibrary = len(library.LikelyDuplicates(items, artist, track.Title)) > 0
-		found.Rows = append(found.Rows, shown)
+		rows = append(rows, shown)
 	}
-	return found
+	return rows
 }

@@ -88,6 +88,8 @@ func TestRoutes(t *testing.T) {
 		{"profiles", "", "GET", "/settings/profiles", http.StatusOK, "Default Profile"},
 		{"discover", "", "GET", "/add/discover", http.StatusOK, "Find an artist"},
 		{"discover artist", "", "GET", "/add/discover/artist/f59c5520-5f46-4d2c-b2c4-822eabf53419?name=Linkin+Park", http.StatusOK, "Music Videos"},
+		{"spotify search", "", "GET", "/add/spotify?q=muse", http.StatusOK, "No Spotify account is connected"},
+		{"spotify results", "", "GET", "/add/spotify/found?q=muse", http.StatusOK, "No Spotify account is connected"},
 		{"playlists", "", "GET", "/add/playlists", http.StatusOK, "No Spotify account is connected"},
 		{"playlist", "", "GET", "/add/playlists/abc?name=Road", http.StatusOK, "Road"},
 		{"playlist songs without account", "", "GET", "/add/playlists/abc/songs", http.StatusOK, "No Spotify account is connected"},

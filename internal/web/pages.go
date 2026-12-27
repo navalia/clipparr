@@ -18,6 +18,7 @@ var navigation = []navItem{
 		{Label: "Search", Path: "add"},
 		{Label: "Discover", Path: "add/discover"},
 		{Label: "Playlists", Path: "add/playlists"},
+		{Label: "Spotify", Path: "add/spotify"},
 	}},
 	{Label: "Activity", Icon: "activity", Path: "activity/queue", Section: "activity", Children: []navItem{
 		{Label: "Queue", Path: "activity/queue"},

@@ -1,0 +1,13 @@
+{{define "songs"}}
+{{range .Data.Rows}}
+<tr>
+  <td class="list-name">{{.Title}}</td>
+  <td data-label="Artist">{{.Artists}}</td>
+  <td>{{if .InLibrary}}<span class="badge">In library</span>{{end}}</td>
+  <td class="row-actions"><a class="button" href="{{$.Base}}add?{{.Query}}">Search on YouTube</a></td>
+</tr>
+{{end}}
+{{if .Data.Error}}<tr><td colspan="4"><p class="alert" role="alert">{{.Data.Error}}</p>{{if .Data.Retry}}<button type="button" class="button" hx-get="{{.Base}}{{.Data.Retry}}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this">Try again</button>{{end}}</td></tr>
+{{else if .Data.More}}<tr><td colspan="4"><button type="button" class="button" hx-get="{{.Base}}{{.Data.More}}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this"><span class="spinner"></span> Load more</button></td></tr>
+{{else if and (not .Data.Rows) .Data.First}}<tr><td colspan="4">No songs here.</td></tr>{{end}}
+{{end}}

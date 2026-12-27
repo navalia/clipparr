@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"clipparr/internal/add"
+	"clipparr/internal/connectors"
 	"clipparr/internal/library"
 	"clipparr/internal/web"
 )
@@ -67,7 +68,7 @@ type row struct {
 // Register adds the Discover pages to mux.
 //
 // It returns an error when a template does not parse.
-func Register(mux *http.ServeMux, shell *web.Shell, source *MusicBrainz, videos *library.Library) error {
+func Register(mux *http.ServeMux, shell *web.Shell, source *MusicBrainz, spotify *connectors.Spotify, videos *library.Library) error {
 	search, err := shell.Template(nil, templates, "templates/search.html")
 	if err != nil {
 		return err
@@ -100,14 +101,15 @@ func Register(mux *http.ServeMux, shell *web.Shell, source *MusicBrainz, videos 
 	mux.HandleFunc("GET /add/discover/artist/{id}/entries", func(w http.ResponseWriter, r *http.Request) {
 		ctx, done := loading.watch(r.Context(), string(kindOf(r))+"/"+r.PathValue("id"))
 		defer done()
-		artist.Fragment(w, "entries", findEntries(r.WithContext(ctx), source, videos))
+		artist.Fragment(w, "entries", findEntries(r.WithContext(ctx), source, spotify, videos))
 	})
 	return nil
 }
 
 func kindOf(r *http.Request) library.Kind {
-	if library.Kind(r.URL.Query().Get("kind")) == library.Concert {
-		return library.Concert
+	switch kind := library.Kind(r.URL.Query().Get("kind")); kind {
+	case library.Concert, songTab:
+		return kind
 	}
 	return library.Video
 }
@@ -125,7 +127,7 @@ func findArtists(r *http.Request, source *MusicBrainz) artists {
 	return artists{Kind: kindOf(r), Artists: found}
 }
 
-func findEntries(r *http.Request, source *MusicBrainz, videos *library.Library) entries {
+func findEntries(r *http.Request, source *MusicBrainz, spotify *connectors.Spotify, videos *library.Library) entries {
 	id, name := r.PathValue("id"), r.URL.Query().Get("name")
 	found := entries{ID: id, Name: name, Artist: plain(name), Kind: kindOf(r)}
 	if !artistID.MatchString(id) || name == "" || len(name) > nameLimit {
@@ -136,11 +138,18 @@ func findEntries(r *http.Request, source *MusicBrainz, videos *library.Library) 
 	if err != nil || pages < 1 {
 		pages = 1
 	}
-	list := source.Videos
-	if found.Kind == library.Concert {
-		list = source.Concerts
+	pages = min(pages, pagesLimit)
+	// What is picked from the songs is a music video.
+	target := found.Kind
+	switch found.Kind {
+	case songTab:
+		target = library.Video
+		found.Listing, err = songs(r.Context(), spotify, found.Artist, pages)
+	case library.Concert:
+		found.Listing, err = source.Concerts(r.Context(), id, pages)
+	default:
+		found.Listing, err = source.Videos(r.Context(), id, pages)
 	}
-	found.Listing, err = list(r.Context(), id, min(pages, pagesLimit))
 	if err != nil {
 		slog.Warn("list an artist", "artist", id, "error", err)
 		found.Error = web.Sentence(err)
@@ -154,11 +163,11 @@ func findEntries(r *http.Request, source *MusicBrainz, videos *library.Library) 
 	}
 	snapshot := videos.Snapshot()
 	found.Artist = snapshot.Spelling(found.Artist)
-	items := snapshot.ItemsOf(found.Kind)
+	items := snapshot.ItemsOf(target)
 	for _, entry := range found.Listing.Entries {
 		found.Rows = append(found.Rows, row{
 			Entry:     entry,
-			Query:     add.Query(found.Kind, found.Artist, entry.Title),
+			Query:     add.Query(target, found.Artist, entry.Title),
 			InLibrary: len(library.LikelyDuplicates(items, found.Artist, entry.Title)) > 0,
 		})
 	}

@@ -7,9 +7,10 @@
 <nav class="tabs" aria-label="Type">
   <a href="{{.Base}}add/discover/artist/{{.Data.ID}}?name={{.Data.Name}}&kind=video"{{if eq .Data.Kind "video"}} aria-current="page"{{end}}>Music Videos</a>
   <a href="{{.Base}}add/discover/artist/{{.Data.ID}}?name={{.Data.Name}}&kind=concert"{{if eq .Data.Kind "concert"}} aria-current="page"{{end}}>Concerts</a>
+  <a href="{{.Base}}add/discover/artist/{{.Data.ID}}?name={{.Data.Name}}&kind=song"{{if eq .Data.Kind "song"}} aria-current="page"{{end}}>Songs</a>
 </nav>
 <div hx-get="{{.Base}}add/discover/artist/{{.Data.ID}}/entries?name={{urlquery .Data.Name}}&kind={{.Data.Kind}}" hx-trigger="load" hx-swap="outerHTML" class="loading" data-progress="{{.Base}}add/discover/progress?for={{.Data.Kind}}/{{.Data.ID}}">
-  <p class="notice" role="status"><span class="spinner"></span> <span data-progress-text>Asking MusicBrainz…</span></p>
+  <p class="notice" role="status"><span class="spinner"></span> <span data-progress-text>Asking {{if eq .Data.Kind "song"}}Spotify{{else}}MusicBrainz{{end}}…</span></p>
 </div>
 {{end}}
 
@@ -30,8 +31,8 @@
     {{end}}
   </tbody>
 </table>
-{{else if .Data.Next}}<p class="empty">No {{if eq .Data.Kind "concert"}}concert video releases{{else}}music videos{{end}} in what was read so far.</p>
-{{else if not .Data.Error}}<p class="empty">MusicBrainz lists no {{if eq .Data.Kind "concert"}}concert video releases{{else}}music videos{{end}} for this artist. You can still <a class="link" href="{{.Base}}add">search YouTube</a>.</p>
+{{else if .Data.Next}}<p class="empty">No {{if eq .Data.Kind "concert"}}concert video releases{{else if eq .Data.Kind "song"}}songs{{else}}music videos{{end}} in what was read so far.</p>
+{{else if not .Data.Error}}<p class="empty">{{if eq .Data.Kind "song"}}Spotify{{else}}MusicBrainz{{end}} lists no {{if eq .Data.Kind "concert"}}concert video releases{{else if eq .Data.Kind "song"}}songs{{else}}music videos{{end}} for this artist. You can still <a class="link" href="{{.Base}}add">search YouTube</a>.</p>
 {{end}}
 {{if .Data.Next}}
 <div class="more">

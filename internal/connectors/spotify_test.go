@@ -13,7 +13,7 @@ import (
 )
 
 func TestSpotify(t *testing.T) {
-	revoked := false
+	revoked, searches := false, 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/token":
@@ -25,6 +25,12 @@ func TestSpotify(t *testing.T) {
 			w.Write([]byte(`{"access_token":"a","refresh_token":"r","expires_in":3600}`))
 		case "/me/playlists":
 			w.Write([]byte(`{"next":"more","items":[{"id":"mine","name":"Mine","owner":{"display_name":"Me"},"items":{"total":2}},{"id":"other","name":"Followed"},null]}`))
+		case "/search":
+			if q := r.URL.Query(); q.Get("q") != `artist:"Muse"` || q.Get("limit") != "10" {
+				t.Errorf("search %v", q)
+			}
+			searches++
+			w.Write([]byte(`{"tracks":{"total":5000,"items":[{"name":"Hysteria","album":{"release_date":"2003-09"},"artists":[{"name":"Muse"}]},null]}}`))
 		case "/playlists/mine/items":
 			w.Write([]byte(`{"items":[{"item":{"type":"track","name":"Numb","artists":[{"name":"Linkin Park"}]}},{"item":{"type":"episode","name":"Talk"}},{"item":null}]}`))
 		default:
@@ -67,6 +73,16 @@ func TestSpotify(t *testing.T) {
 	}
 	if _, _, err := spotify.Tracks(ctx, "other", 0); !errors.Is(err, ErrPlaylist) {
 		t.Errorf("another's playlist: %v", err)
+	}
+
+	for range 2 {
+		found, total, err := spotify.Songs(ctx, "Muse", 0)
+		if err != nil || total != SongLimit || len(found) != 1 || found[0].Year != 2003 {
+			t.Errorf("songs: %v, %d, %v", found, total, err)
+		}
+	}
+	if searches != 1 {
+		t.Errorf("a page read was asked again: %d searches", searches)
 	}
 
 	revoked, spotify.access = true, ""

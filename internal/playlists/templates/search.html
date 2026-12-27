@@ -1,0 +1,37 @@
+{{define "toolbar"}}{{end}}
+
+{{define "content"}}
+<h1>Spotify</h1>
+{{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if .Data.Connected}}
+<form class="add-search" action="{{.Base}}add/spotify" role="search">
+  <div class="search-bar">
+    <span class="search-icon">{{template "icon" "search"}}</span>
+    <input type="search" name="q" value="{{.Data.Query}}" placeholder="Search an artist or a song on Spotify" aria-label="Artist or song" autocomplete="off"{{if not (or .Data.Query .Data.Artist)}} autofocus{{end}}>
+    <button class="button primary">Search</button>
+  </div>
+</form>
+{{if or .Data.Query .Data.Artist}}
+{{with .Data.Artist}}<h2>{{.}}</h2>{{end}}
+<div hx-get="{{.Base}}add/spotify/found?{{if .Data.Artist}}artist={{urlquery .Data.Artist}}{{else}}q={{urlquery .Data.Query}}{{end}}" hx-trigger="load" hx-swap="outerHTML">
+  <p class="notice" role="status">Asking Spotify…</p>
+</div>
+{{else}}
+<p class="empty hint">Find songs on Spotify, then search their videos on YouTube.</p>
+{{end}}
+{{else}}<p class="empty">No Spotify account is connected. <a class="link" href="{{.Base}}settings/connectors">Connect one</a> to search its catalogue.</p>{{end}}
+{{end}}
+
+{{define "found"}}
+{{with .Data.Artists}}
+<nav class="chips" aria-label="Artists">
+  {{range .}}<a class="button" href="{{$.Base}}add/spotify?artist={{.}}">{{.}}</a>{{end}}
+</nav>
+{{end}}
+<table class="list">
+  <thead><tr><th>Title</th><th>Artist</th><th>Status</th><th><span class="hidden">Action</span></th></tr></thead>
+  <tbody>
+    {{template "songs" .}}
+  </tbody>
+</table>
+{{end}}

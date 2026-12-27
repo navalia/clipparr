@@ -36,7 +36,7 @@ func newHandler(basePath string, videos *library.Library, queue *download.Queue,
 	if err := add.New(youtube, videos, queue, store).Register(mux, shell); err != nil {
 		return nil, fmt.Errorf("register add: %w", err)
 	}
-	if err := discover.Register(mux, shell, discover.NewMusicBrainz(), videos); err != nil {
+	if err := discover.Register(mux, shell, discover.NewMusicBrainz(), accounts.Spotify, videos); err != nil {
 		return nil, fmt.Errorf("register discover: %w", err)
 	}
 	if err := queue.Register(mux, shell); err != nil {

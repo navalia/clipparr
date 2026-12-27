@@ -70,6 +70,7 @@ type Spotify struct {
 	access  string
 	expires time.Time
 	pending *attempt
+	songs   map[string]songs
 }
 
 // stored is the content of the account's file.
@@ -157,7 +158,7 @@ func (s *Spotify) Finish(ctx context.Context, address string) error {
 func (s *Spotify) Disconnect() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.access, s.pending = "", nil
+	s.access, s.pending, s.songs = "", nil, nil
 	if err := os.Remove(s.path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("forget the Spotify account: %w", err)
 	}
@@ -181,7 +182,7 @@ func (s *Spotify) Playlists(ctx context.Context, offset int) (found []Playlist, 
 			Content *count `json:"items"`
 		} `json:"items"`
 	}
-	if err := s.get(ctx, "/me/playlists", playlistPage, offset, &page); err != nil {
+	if err := s.get(ctx, "/me/playlists", nil, playlistPage, offset, &page); err != nil {
 		return nil, 0, err
 	}
 	for _, list := range page.Items {
@@ -210,7 +211,7 @@ func (s *Spotify) Tracks(ctx context.Context, playlist string, offset int) (foun
 			} `json:"item"`
 		} `json:"items"`
 	}
-	if err := s.get(ctx, "/playlists/"+url.PathEscape(playlist)+"/items", trackPage, offset, &page); err != nil {
+	if err := s.get(ctx, "/playlists/"+url.PathEscape(playlist)+"/items", nil, trackPage, offset, &page); err != nil {
 		return nil, 0, err
 	}
 	for _, row := range page.Items {
@@ -229,8 +230,13 @@ func (s *Spotify) Tracks(ctx context.Context, playlist string, offset int) (foun
 	return found, next, nil
 }
 
-func (s *Spotify) get(ctx context.Context, path string, limit, offset int, into any) error {
-	address := s.service + path + "?" + url.Values{"limit": {strconv.Itoa(limit)}, "offset": {strconv.Itoa(offset)}}.Encode()
+func (s *Spotify) get(ctx context.Context, path string, query url.Values, limit, offset int, into any) error {
+	if query == nil {
+		query = url.Values{}
+	}
+	query.Set("limit", strconv.Itoa(limit))
+	query.Set("offset", strconv.Itoa(offset))
+	address := s.service + path + "?" + query.Encode()
 	// A token can be revoked before its time: one refusal renews it.
 	for renew := false; ; renew = true {
 		token, err := s.accessToken(ctx, renew)
@@ -248,7 +254,7 @@ func (s *Spotify) get(ctx context.Context, path string, limit, offset int, into 
 			return err
 		case status == http.StatusUnauthorized && !renew:
 			continue
-		case status == http.StatusForbidden && strings.HasPrefix(path, "/playlists/"), status == http.StatusNotFound:
+		case strings.HasPrefix(path, "/playlists/") && (status == http.StatusForbidden || status == http.StatusNotFound):
 			return ErrPlaylist
 		case status == http.StatusForbidden:
 			return errDenied
