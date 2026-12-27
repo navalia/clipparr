@@ -10,6 +10,7 @@ import (
 	"clipparr/internal/discover"
 	"clipparr/internal/download"
 	"clipparr/internal/library"
+	"clipparr/internal/playlists"
 	"clipparr/internal/settings"
 	"clipparr/internal/system"
 	"clipparr/internal/web"
@@ -43,6 +44,9 @@ func newHandler(basePath string, videos *library.Library, queue *download.Queue,
 	}
 	if err := store.Register(mux, shell, settingsOptions(videos)); err != nil {
 		return nil, fmt.Errorf("register settings: %w", err)
+	}
+	if err := playlists.Register(mux, shell, accounts.Spotify, videos); err != nil {
+		return nil, fmt.Errorf("register playlists: %w", err)
 	}
 	if err := connectors.Register(mux, shell, accounts); err != nil {
 		return nil, fmt.Errorf("register connectors: %w", err)

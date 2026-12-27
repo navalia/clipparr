@@ -1,0 +1,27 @@
+{{define "toolbar"}}{{end}}
+
+{{define "content"}}
+<h1>Playlists</h1>
+{{with .Data.Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+{{if .Data.Connected}}
+<table class="list">
+  <thead><tr><th>Playlist</th><th>Owner</th><th>Songs</th></tr></thead>
+  <tbody>
+    <tr hx-get="{{.Base}}add/playlists/list" hx-trigger="load" hx-swap="outerHTML"><td colspan="3" role="status">Asking Spotify…</td></tr>
+  </tbody>
+</table>
+{{else}}<p class="empty">No Spotify account is connected. <a class="link" href="{{.Base}}settings/connectors">Connect one</a> to search the songs of your playlists.</p>{{end}}
+{{end}}
+
+{{define "lists"}}
+{{range .Data.Lists}}
+<tr>
+  <td class="list-name"><a class="link" href="{{$.Base}}add/playlists/{{.ID}}?name={{.Name}}">{{.Name}}</a></td>
+  <td data-label="Owner">{{.Owner}}</td>
+  <td data-label="Songs">{{.Tracks}}</td>
+</tr>
+{{end}}
+{{if .Data.Error}}<tr><td colspan="3"><p class="alert" role="alert">{{.Data.Error}}</p><button type="button" class="button" hx-get="{{.Base}}add/playlists/list?offset={{.Data.Offset}}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this">Try again</button></td></tr>
+{{else if .Data.Next}}<tr><td colspan="3"><button type="button" class="button" hx-get="{{.Base}}add/playlists/list?offset={{.Data.Next}}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this"><span class="spinner"></span> Load more</button></td></tr>
+{{else if and (not .Data.Lists) (eq .Data.Offset 0)}}<tr><td colspan="3">No playlist of yours, and no collaborative one.</td></tr>{{end}}
+{{end}}

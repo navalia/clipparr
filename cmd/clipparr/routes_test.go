@@ -37,7 +37,7 @@ func testHandler(t *testing.T, base string) (http.Handler, error) {
 	handler, err := newHandler(base, videos, queue, add.NewYouTube(""), store, login, system.Options{
 		YtDlp: system.PrepareYtDlp(context.Background(), "true", t.TempDir()), Log: system.NewLog(slog.DiscardHandler, 1),
 		Folders: []system.Folder{{Label: "Config", Path: t.TempDir()}},
-	}, connectors.Options{Cookies: filepath.Join(t.TempDir(), "cookies.txt"), YtDlp: "true"})
+	}, connectors.Options{Cookies: filepath.Join(t.TempDir(), "cookies.txt"), YtDlp: "true", Spotify: connectors.NewSpotify(filepath.Join(t.TempDir(), "spotify.json"))})
 	if err != nil {
 		return nil, err
 	}
@@ -88,6 +88,9 @@ func TestRoutes(t *testing.T) {
 		{"profiles", "", "GET", "/settings/profiles", http.StatusOK, "Default Profile"},
 		{"discover", "", "GET", "/add/discover", http.StatusOK, "Find an artist"},
 		{"discover artist", "", "GET", "/add/discover/artist/f59c5520-5f46-4d2c-b2c4-822eabf53419?name=Linkin+Park", http.StatusOK, "Music Videos"},
+		{"playlists", "", "GET", "/add/playlists", http.StatusOK, "No Spotify account is connected"},
+		{"playlist", "", "GET", "/add/playlists/abc?name=Road", http.StatusOK, "Road"},
+		{"playlist songs without account", "", "GET", "/add/playlists/abc/songs", http.StatusOK, "No Spotify account is connected"},
 		{"discover bad artist", "", "GET", "/add/discover/artist/x?name=a", http.StatusNotFound, "Search for the artist again"},
 		{"connectors", "", "GET", "/settings/connectors", http.StatusOK, "secondary account"},
 		{"general", "", "GET", "/settings/general", http.StatusOK, "Authentication Required"},

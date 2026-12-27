@@ -5,11 +5,11 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"clipparr/internal/add"
 	"clipparr/internal/library"
 	"clipparr/internal/web"
 )
@@ -153,18 +153,12 @@ func findEntries(r *http.Request, source *MusicBrainz, videos *library.Library) 
 		found.Next = found.Listing.Pages + 1
 	}
 	snapshot := videos.Snapshot()
-	// The library's spelling wins, so that no second folder appears for the same artist.
-	for _, known := range snapshot.Artists() {
-		if library.Fold(known) == library.Fold(found.Artist) {
-			found.Artist = known
-			break
-		}
-	}
+	found.Artist = snapshot.Spelling(found.Artist)
 	items := snapshot.ItemsOf(found.Kind)
 	for _, entry := range found.Listing.Entries {
 		found.Rows = append(found.Rows, row{
 			Entry:     entry,
-			Query:     template.URL(url.Values{"q": {found.Artist + " " + entry.Title}, "kind": {string(found.Kind)}, "artist": {found.Artist}, "title": {entry.Title}}.Encode()),
+			Query:     add.Query(found.Kind, found.Artist, entry.Title),
 			InLibrary: len(library.LikelyDuplicates(items, found.Artist, entry.Title)) > 0,
 		})
 	}

@@ -71,3 +71,14 @@ func (s Snapshot) Artists() []string {
 	slices.Sort(names)
 	return slices.Compact(names)
 }
+
+// Spelling returns the artist as the library writes it, or name when it has none, so
+// that no second folder appears for the same artist.
+func (s Snapshot) Spelling(name string) string {
+	for _, known := range s.Artists() {
+		if Fold(known) == Fold(name) {
+			return known
+		}
+	}
+	return name
+}

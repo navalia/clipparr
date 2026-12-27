@@ -39,6 +39,54 @@
   </form>
   <p class="muted">Only the YouTube and Google cookies are kept, in a file only Clipparr can read.</p>
 </section>
+
+<section class="group connector">
+  <h2>Spotify</h2>
+  {{if .Data.Spotify.Connected}}
+  <p><span class="good">Connected.</span> Spotify ends the sign-in after 180 days; connect again then.</p>
+  <div class="actions">
+    <button type="button" class="button primary" hx-post="{{.Base}}settings/connectors/spotify/test" hx-target="#spotify-result" hx-disabled-elt="this"><span class="spinner"></span> Test</button>
+    <details class="confirm-inline">
+      <summary class="button danger">Disconnect</summary>
+      <form method="post" action="{{.Base}}settings/connectors/spotify/disconnect">
+        <p>Forget the Spotify account?</p>
+        <button class="button danger">Forget it</button>
+      </form>
+    </details>
+  </div>
+  <div id="spotify-result" aria-live="polite"></div>
+  {{else}}
+  <p class="muted">Not connected. With an account, Add New → Playlists lists your songs to search on YouTube. Clipparr only reads the names of playlists and songs.</p>
+  <h3>1. Create a Spotify app</h3>
+  <p class="muted">Spotify lets Clipparr in through an app of your own. It is free to create, but its owner needs Spotify Premium.</p>
+  <ol class="steps">
+    <li>Open <a class="link" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a> and log in with your Spotify account.</li>
+    <li>Choose <strong>Create app</strong>. Any name and description will do, for example <code>Clipparr</code>.</li>
+    <li>In <strong>Redirect URIs</strong>, add exactly <code>{{.Data.Spotify.Redirect}}</code></li>
+    <li>When asked which API you will use, tick <strong>Web API</strong>. Accept the terms and save.</li>
+    <li>In the app's settings, copy the <strong>Client ID</strong>. The Client Secret is not needed.</li>
+    <li>To connect an account other than the owner's, add it under <strong>User Management</strong>.</li>
+  </ol>
+  <h3>2. Log in</h3>
+  <ol class="steps">
+    <li>Paste the Client ID below and choose <strong>Continue</strong>.</li>
+    <li>Choose <strong>Open Spotify</strong>, which appears further down, then log in and accept.</li>
+    <li>The browser then goes to a <code>127.0.0.1</code> address that does not load. That is expected.</li>
+    <li>Copy the whole address from the browser's address bar, paste it in <strong>Address</strong> and choose <strong>Connect</strong>.</li>
+  </ol>
+  <form class="upload" method="post" action="{{.Base}}settings/connectors/spotify">
+    <label class="stack">Client ID <input type="text" name="client_id" required autocomplete="off" spellcheck="false" class="mono"></label>
+    <button class="button primary">Continue</button>
+  </form>
+  {{with .Data.Spotify.Authorize}}
+  <p><a class="button primary" href="{{.}}" target="_blank" rel="noopener noreferrer">Open Spotify</a></p>
+  <form class="upload" method="post" action="{{$.Base}}settings/connectors/spotify/authorize">
+    <label class="stack">Address <input type="text" name="address" required autocomplete="off" spellcheck="false" class="mono"></label>
+    <button class="button primary">Connect</button>
+  </form>
+  {{end}}
+  {{end}}
+</section>
 {{end}}
 
 {{define "test-result"}}<p class="{{if .Data.Good}}good{{else}}alert{{end}}" role="status">{{.Data.Message}}</p>{{end}}

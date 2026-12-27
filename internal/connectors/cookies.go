@@ -64,7 +64,7 @@ func save(path, content string) error {
 	}
 	file, err := os.OpenFile(temporary, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return fmt.Errorf("save the cookies: %w", err)
+		return fmt.Errorf("save %s: %w", path, err)
 	}
 	_, writeErr := file.WriteString(content)
 	if err := errors.Join(writeErr, file.Sync(), file.Close()); err != nil {

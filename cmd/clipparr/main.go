@@ -74,7 +74,7 @@ func run() error {
 	handler, err := newHandler(os.Getenv("BASE_PATH"), videos, queue, youtube, store, login, system.Options{
 		YtDlp: tool, Log: log, Problems: check,
 		Folders: []system.Folder{{Label: "Config", Path: folders[2]}, {Label: "Music Videos", Path: folders[0]}, {Label: "Concerts", Path: folders[1]}},
-	}, connectors.Options{Cookies: cookies, YtDlp: ytdlp})
+	}, connectors.Options{Cookies: cookies, YtDlp: ytdlp, Spotify: connectors.NewSpotify(filepath.Join(folders[2], "spotify.json"))})
 	if err != nil {
 		return fmt.Errorf("build web handler: %w", err)
 	}

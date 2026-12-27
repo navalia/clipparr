@@ -1,0 +1,27 @@
+{{define "toolbar"}}
+<a class="tool" href="{{.Base}}add/playlists">{{template "icon" "back"}}<span>Playlists</span></a>
+{{end}}
+
+{{define "content"}}
+<h1>{{if .Data.Name}}{{.Data.Name}}{{else}}Playlist{{end}}</h1>
+<table class="list">
+  <thead><tr><th>Title</th><th>Artist</th><th>Status</th><th><span class="hidden">Action</span></th></tr></thead>
+  <tbody>
+    <tr hx-get="{{.Base}}add/playlists/{{.Data.ID}}/songs" hx-trigger="load" hx-swap="outerHTML"><td colspan="4" role="status">Asking Spotify…</td></tr>
+  </tbody>
+</table>
+{{end}}
+
+{{define "songs"}}
+{{range .Data.Rows}}
+<tr>
+  <td class="list-name">{{.Title}}</td>
+  <td data-label="Artist">{{.Artists}}</td>
+  <td>{{if .InLibrary}}<span class="badge">In library</span>{{end}}</td>
+  <td class="row-actions"><a class="button" href="{{$.Base}}add?{{.Query}}">Search on YouTube</a></td>
+</tr>
+{{end}}
+{{if .Data.Error}}<tr><td colspan="4"><p class="alert" role="alert">{{.Data.Error}}</p><button type="button" class="button" hx-get="{{.Base}}add/playlists/{{.Data.ID}}/songs?offset={{.Data.Offset}}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this">Try again</button></td></tr>
+{{else if .Data.Next}}<tr><td colspan="4"><button type="button" class="button" hx-get="{{.Base}}add/playlists/{{.Data.ID}}/songs?offset={{.Data.Next}}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this"><span class="spinner"></span> Load more</button></td></tr>
+{{else if and (not .Data.Rows) (eq .Data.Offset 0)}}<tr><td colspan="4">This playlist holds no songs.</td></tr>{{end}}
+{{end}}

@@ -30,6 +30,7 @@ type Options struct {
 	Cookies string
 	YtDlp   string
 	Store   *settings.Store
+	Spotify *Spotify
 	// Hold keeps downloads from starting: a running one writes the cookies back when it ends.
 	Hold func() (release func(), ok bool)
 }
@@ -45,6 +46,13 @@ type view struct {
 	Uploaded time.Time
 	Error    string
 	Saved    bool
+	Spotify  spotifyView
+}
+
+type spotifyView struct {
+	Connected bool
+	// Authorize is the sign-in waiting for its address to be pasted.
+	Authorize, Redirect string
 }
 
 type result struct {
@@ -74,6 +82,13 @@ func Register(mux *http.ServeMux, shell *web.Shell, options Options) error {
 			slog.Warn("look for the cookies", "error", err)
 			shown.Error = "The cookies file cannot be read. Check the permissions of the config folder."
 		}
+		shown.Spotify = spotifyView{Authorize: options.Spotify.AuthorizeURL(), Redirect: SpotifyRedirect}
+		connected, err := options.Spotify.Connected()
+		if err != nil {
+			slog.Warn("read the Spotify account", "error", err)
+			shown.Error = web.Sentence(err)
+		}
+		shown.Spotify.Connected = connected
 		page.Render(w, about, shown)
 	}
 	// change runs an edit of the cookies while no download can write them back.
@@ -124,6 +139,33 @@ func Register(mux *http.ServeMux, shell *web.Shell, options Options) error {
 	})
 	mux.HandleFunc("POST /settings/connectors/youtube/test", func(w http.ResponseWriter, r *http.Request) {
 		page.Fragment(w, "test-result", test(r.Context(), options))
+	})
+	// spotify runs an edit of that account and shows the page again.
+	spotify := func(w http.ResponseWriter, r *http.Request, done string, edit func() error) {
+		if err := edit(); err != nil {
+			// The errors never quote the address: it holds the code of the sign-in.
+			slog.Warn("change the Spotify account", "error", err)
+			render(w, web.Sentence(err), false)
+			return
+		}
+		http.Redirect(w, r, shell.Base()+about.Path+done, http.StatusSeeOther)
+	}
+	mux.HandleFunc("POST /settings/connectors/spotify", func(w http.ResponseWriter, r *http.Request) {
+		spotify(w, r, "", func() error { return options.Spotify.Begin(r.PostFormValue("client_id")) })
+	})
+	mux.HandleFunc("POST /settings/connectors/spotify/authorize", func(w http.ResponseWriter, r *http.Request) {
+		spotify(w, r, "?saved", func() error { return options.Spotify.Finish(r.Context(), r.PostFormValue("address")) })
+	})
+	mux.HandleFunc("POST /settings/connectors/spotify/disconnect", func(w http.ResponseWriter, r *http.Request) {
+		spotify(w, r, "?saved", options.Spotify.Disconnect)
+	})
+	mux.HandleFunc("POST /settings/connectors/spotify/test", func(w http.ResponseWriter, r *http.Request) {
+		outcome := result{Good: true, Message: "Spotify accepts the account."}
+		if _, _, err := options.Spotify.Playlists(r.Context(), 0); err != nil {
+			slog.Warn("test the Spotify account", "error", err)
+			outcome = result{Message: web.Sentence(err)}
+		}
+		page.Fragment(w, "test-result", outcome)
 	})
 	return nil
 }

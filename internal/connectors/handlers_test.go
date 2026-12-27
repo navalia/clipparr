@@ -28,7 +28,7 @@ func TestConnectTestAndDisconnect(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	busy := false
-	err = Register(mux, shell, Options{Cookies: cookies, YtDlp: "true", Store: store,
+	err = Register(mux, shell, Options{Cookies: cookies, YtDlp: "true", Store: store, Spotify: NewSpotify(filepath.Join(t.TempDir(), "spotify.json")),
 		Hold: func() (func(), bool) { return func() {}, !busy }})
 	if err != nil {
 		t.Fatal(err)
