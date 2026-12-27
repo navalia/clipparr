@@ -23,6 +23,14 @@ document.addEventListener("htmx:load", (event) => {
   const root = event.detail.elt;
   const dialog = root.matches("dialog[data-modal]") ? root : root.querySelector("dialog[data-modal]");
   if (dialog && !dialog.open) dialog.showModal();
+  const video = dialog?.querySelector("video");
+  if (!video) return;
+  video.addEventListener("error", () => {
+    video.hidden = true;
+    dialog.querySelector(".alert").hidden = false;
+  });
+  // A closed dialog stays in the page: without this the video would play on.
+  dialog.addEventListener("close", () => dialog.remove());
 });
 
 // Buttons that close their dialog from inside another form.

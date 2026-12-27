@@ -133,6 +133,7 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 			files.Render(w, page, detail{current, name, items, snapshot.Scanning})
 		})
 		l.registerDialogs(mux, shell, files, current)
+		l.registerPlay(mux, files, current)
 		l.registerRename(mux, shell, artists, current)
 		mux.HandleFunc("GET "+base+"/poster/{artist}", func(w http.ResponseWriter, r *http.Request) {
 			l.servePoster(w, r, current.Kind)

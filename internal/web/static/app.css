@@ -241,6 +241,9 @@ input, select, button { font-family: inherit; font-size: 14px; }
 }
 
 .modal::backdrop { background: rgb(0 0 0 / 60%); }
+.modal.player { width: min(1100px, 94vw); }
+.player video { display: block; width: 100%; max-height: calc(90vh - 70px); background: #000; }
+.player .alert { margin: 16px; }
 .modal-header, .modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 30px; }
 .modal-header { border-bottom: 1px solid var(--border); }
 .modal-header h2 { font-size: 18px; font-weight: 400; }

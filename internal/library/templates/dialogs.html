@@ -23,6 +23,19 @@
 </dialog>
 {{end}}
 
+{{define "play"}}
+<dialog class="modal player" data-modal aria-labelledby="play-title">
+  <div class="modal-header">
+    <h2 id="play-title">{{.Data.Title}}</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  {{if .Data.Path}}
+  <video controls autoplay playsinline src="{{.Base}}library/{{.Data.Section.Slug}}/file?path={{urlquery .Data.Path}}"></video>
+  <p class="alert" role="alert" hidden>This browser cannot play the file, most likely because of its format or codec.</p>
+  {{else}}<div class="modal-body"><p class="alert" role="alert">{{.Data.Error}}</p></div>{{end}}
+</dialog>
+{{end}}
+
 {{define "file-delete"}}
 <dialog class="modal" data-modal aria-labelledby="delete-title">
   <div class="modal-header">
