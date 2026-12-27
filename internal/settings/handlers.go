@@ -36,15 +36,16 @@ type Options struct {
 }
 
 type mediaView struct {
-	Media     Media
-	Colons    []Choice
-	Rescans   []Choice
-	FileDates []Choice
-	Tokens    []string
-	Folders   []Folder
-	Example   string
-	Error     string
-	Saved     bool
+	Media          Media
+	Colons         []Choice
+	Rescans        []Choice
+	FileDates      []Choice
+	Tokens         []string
+	Folders        []Folder
+	Example        string
+	ConcertExample string
+	Error          string
+	Saved          bool
 }
 
 type profilesView struct {
@@ -73,6 +74,7 @@ func (s *Store) Register(mux *http.ServeMux, shell *web.Shell, options Options) 
 			Tokens: Tokens, Folders: options.Folders, Error: message, Saved: saved}
 		if options.Example != nil {
 			shown.Example = options.Example(current.Naming)
+			shown.ConcertExample = options.Example(current.ForConcerts())
 		}
 		media.Render(w, mediaPage, shown)
 	}
@@ -132,7 +134,7 @@ func mediaFromForm(r *http.Request) (Media, error) {
 	checked := func(name string) bool { return r.PostFormValue(name) != "" }
 	value := func(name string) string { return strings.TrimSpace(r.PostFormValue(name)) }
 	found := Media{
-		Naming:             Naming{ReplaceIllegal: checked("replace"), Colon: value("colon"), Format: value("format")},
+		Naming:             Naming{ReplaceIllegal: checked("replace"), Colon: value("colon"), Format: value("format"), ConcertFormat: value("concert_format")},
 		DeleteEmptyFolders: checked("delete_empty"),
 		SkipSpaceCheck:     checked("skip_space"),
 		AnalyseFiles:       checked("analyse"),

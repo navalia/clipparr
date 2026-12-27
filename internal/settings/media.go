@@ -17,7 +17,15 @@ type Naming struct {
 	// ReplaceIllegal swaps characters a file name cannot hold for lookalikes; off removes them.
 	ReplaceIllegal bool   `json:"replace_illegal_characters"`
 	Colon          string `json:"colon_replacement"`
-	Format         string `json:"file_format"`
+	// Format names music videos, ConcertFormat names concerts.
+	Format        string `json:"file_format"`
+	ConcertFormat string `json:"concert_file_format"`
+}
+
+// ForConcerts returns the naming with Format set to the one for concerts.
+func (n Naming) ForConcerts() Naming {
+	n.Format = n.ConcertFormat
+	return n
 }
 
 // Media is the Media Management page.
@@ -67,7 +75,7 @@ var (
 
 // DefaultNaming matches the files already in the library.
 func DefaultNaming() Naming {
-	return Naming{ReplaceIllegal: true, Colon: "lookalike", Format: "{Artist} ~ {Title}"}
+	return Naming{ReplaceIllegal: true, Colon: "lookalike", Format: "{Artist} ~ {Title}", ConcertFormat: "{Artist} ~ {Title}"}
 }
 
 // DefaultMedia is how the app behaves until something is changed.
@@ -123,10 +131,6 @@ func (m Media) Validate() error {
 	switch {
 	case !known(Colons, m.Colon) || !known(Rescans, m.Rescan) || !known(FileDates, m.FileDate):
 		return errors.New("choose a value from each list")
-	case !strings.Contains(m.Format, "{Title}"):
-		return errors.New("the file format must contain {Title}")
-	case strings.ContainsAny(m.Format, `/\*:?"<>|`) || strings.HasPrefix(m.Format, "."):
-		return errors.New(`the file format cannot start with a dot or contain / \ * : ? " < > |`)
 	case m.MinimumFreeMiB > 1<<30:
 		return errors.New("the minimum free space is too large")
 	case m.RecycleDays < 0 || m.RecycleDays > 3650:
@@ -134,10 +138,11 @@ func (m Media) Validate() error {
 	case m.SetPermissions && !folderMode.MatchString(m.FolderMode):
 		return errors.New("the folder mode must be three digits starting with 7, such as 775")
 	}
-	for _, found := range token.FindAllString(m.Format, -1) {
-		if !slices.Contains(Tokens, found) {
-			return fmt.Errorf("%s is not a token; use %s", found, strings.Join(Tokens, ", "))
-		}
+	if err := validateFormat("music video", m.Format); err != nil {
+		return err
+	}
+	if err := validateFormat("concert", m.ConcertFormat); err != nil {
+		return err
 	}
 	group, err := m.GroupID()
 	if err != nil {
@@ -153,9 +158,29 @@ func (m Media) Validate() error {
 	return nil
 }
 
+func validateFormat(kind, format string) error {
+	switch {
+	case !strings.Contains(format, "{Title}"):
+		return fmt.Errorf("the %s file format must contain {Title}", kind)
+	case strings.ContainsAny(format, `/\*:?"<>|`) || strings.HasPrefix(format, "."):
+		return fmt.Errorf(`the %s file format cannot start with a dot or contain / \ * : ? " < > |`, kind)
+	}
+	for _, found := range token.FindAllString(format, -1) {
+		if !slices.Contains(Tokens, found) {
+			return fmt.Errorf("%s is not a token; use %s", found, strings.Join(Tokens, ", "))
+		}
+	}
+	return nil
+}
+
 func (s *Store) media() (Media, error) {
 	current := DefaultMedia()
+	current.ConcertFormat = ""
 	err := s.read("media", &current)
+	// Settings saved with a single format used it for concerts too.
+	if current.ConcertFormat == "" {
+		current.ConcertFormat = current.Format
+	}
 	return current, err
 }
 

@@ -309,7 +309,7 @@ func (a *Add) preview(id string, chosen suggestion) preview {
 	}
 	video, _ := a.recall(id) // A forgotten video only lacks its year here.
 	year := download.Request{UploadDate: video.UploadDate}.Year()
-	relative, err := library.RelativePath(a.store.Media().Naming, chosen.Artist, chosen.Title, year, download.Extension)
+	relative, err := library.RelativePath(library.NamingOf(a.store.Media().Naming, chosen.Kind), chosen.Artist, chosen.Title, year, download.Extension)
 	if errors.Is(err, library.ErrEmptyName) {
 		return preview{Problem: "Artist and title need at least one character other than dots."}
 	}

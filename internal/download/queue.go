@@ -241,7 +241,7 @@ func (q *Queue) Add(request Request) error {
 	if _, found := profileByID(request.Profile); !found {
 		return &Failure{"request", "Choose a quality profile.", nil}
 	}
-	relative, err := library.RelativePath(q.options.Media().Naming, request.Artist, request.Title, request.Year(), Extension)
+	relative, err := library.RelativePath(library.NamingOf(q.options.Media().Naming, request.Kind), request.Artist, request.Title, request.Year(), Extension)
 	if err != nil {
 		return &Failure{"name", "Artist and title need at least one character other than dots, and the artist must be short enough.", err}
 	}

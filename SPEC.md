@@ -380,7 +380,7 @@ Layout and style must be identical to Radarr and Sonarr, with our own accent col
 - **Add New:** the link box and the interactive search, with the results table.
 - **Queue:** progress, speed, time left, cancel, retry.
 - **History:** result, date, target path, and the full error when a job failed.
-- **Settings**, laid out as in Radarr: Media Management (naming, empty folders, free space, file analysis, rescan, file date, recycling bin, permissions, root folders), Profiles (default quality), General (login).
+- **Settings**, laid out as in Radarr: Media Management (naming, with separate file formats for music videos and concerts, empty folders, free space, file analysis, rescan, file date, recycling bin, permissions, root folders), Profiles (default quality), General (login).
 - **System:** versions, disk space, folder permissions, yt-dlp update, recent log lines.
 
 Library images: use `poster.jpg` or `folder.jpg` in the artist folder if present, otherwise a frame extracted with ffmpeg and cached in `{CONFIG_DIR}/cache`, with a placeholder until it exists. Do not write images into the library.

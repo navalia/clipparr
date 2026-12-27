@@ -250,7 +250,7 @@ func (l *Library) registerRename(mux *http.ServeMux, shell *web.Shell, view *web
 }
 
 func (l *Library) renameDialog(current section) renameDialog {
-	found := renameDialog{Section: current, Format: l.media().Naming.Format}
+	found := renameDialog{Section: current, Format: NamingOf(l.media().Naming, current.Kind).Format}
 	plan, err := l.RenamePlan(current.Kind)
 	if err != nil {
 		slog.Warn("plan the renaming", "error", err)

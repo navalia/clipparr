@@ -49,6 +49,14 @@ func RelativePath(naming settings.Naming, artist, title string, year int, extens
 	return safeArtist + "/" + file + suffix, nil
 }
 
+// NamingOf returns the naming of one kind of library.
+func NamingOf(naming settings.Naming, kind Kind) settings.Naming {
+	if kind == Concert {
+		return naming.ForConcerts()
+	}
+	return naming
+}
+
 // WithExtension replaces the extension of a relative path, keeping the name within 255 bytes.
 func WithExtension(relative, extension string) string {
 	stem := strings.TrimSuffix(path.Base(relative), path.Ext(relative))

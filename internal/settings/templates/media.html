@@ -23,11 +23,18 @@
       </div>
     </div>
     <div class="row">
-      <label for="format">Standard File Format</label>
+      <label for="format">Music Video File Format</label>
       <div class="control wide">
         <input id="format" class="mono" name="format" value="{{$media.Format}}" required autocomplete="off" spellcheck="false">
         {{with .Data.Example}}<p>Example: {{.}}</p>{{end}}
-        <p>Tokens: {{range .Data.Tokens}}<code>{{.}}</code> {{end}}. Used for new downloads only. The library reads a title after the first " - " of a file name.</p>
+      </div>
+    </div>
+    <div class="row">
+      <label for="concert_format">Concert File Format</label>
+      <div class="control wide">
+        <input id="concert_format" class="mono" name="concert_format" value="{{$media.ConcertFormat}}" required autocomplete="off" spellcheck="false">
+        {{with .Data.ConcertExample}}<p>Example: {{.}}</p>{{end}}
+        <p>Tokens: {{range .Data.Tokens}}<code>{{.}}</code> {{end}}. Used for new downloads and by Rename Files. The library reads a title after the first " ~ " or " - " of a file name.</p>
       </div>
     </div>
     <div class="row">

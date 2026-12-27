@@ -88,7 +88,7 @@ func (l *Library) renameOf(item Item, sidecars []string) (Rename, bool) {
 	stem := strings.TrimSuffix(name, extension)
 	result := Rename{Artist: item.Artist}
 
-	relative, err := RelativePath(l.media().Naming, item.Artist, titleAfter(stem, item.Artist), 0, strings.TrimPrefix(extension, "."))
+	relative, err := RelativePath(NamingOf(l.media().Naming, item.Kind), item.Artist, titleAfter(stem, item.Artist), 0, strings.TrimPrefix(extension, "."))
 	if err != nil {
 		slog.Warn("plan a rename", "path", item.Path, "error", err)
 		result.Moves = []Move{{item.Path, item.Path}}
