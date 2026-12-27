@@ -160,6 +160,9 @@ func TestDialog(t *testing.T) {
 	expect(get("/add/search?q=numb&kind=video"), "In library", "2.9B", "3:08", "7clouds", "kind=video")
 	expect(get("/add/search?q=botcheck"), "not a bot")
 	expect(get("/add/resolve?q="+link+"&kind=concert"), `value="concert" checked`)
+	// Names given by Discover replace the guessed ones and survive the search.
+	expect(get("/add?q=numb&kind=video&artist=A+%26+B&title=C"), `value="A &amp; B"`, `&kind=video&amp;artist=A&#43;%26&#43;B&amp;title=C"`)
+	expect(get("/add/resolve?q="+link+"&kind=video&artist=A+%26+B&title=C"), `value="A &amp; B"`, `value="C"`)
 	expect(get("/add/resolve?q="+link), `value="Linkin Park"`, `value="r2160-av1"`, `value="r1080-h264" selected`, "youtube-nocookie.com/embed/kXYiU_JCYtU", `value="Numb"`, "already exists", "3:07")
 	expect(get("/add/preview?kind=concert&artist=Linkin+Park&title=Numb"), "Probably already in the library")
 	expect(get("/add/preview?kind=video&artist=..&title=x"), "other than dots")

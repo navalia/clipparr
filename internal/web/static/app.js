@@ -54,6 +54,21 @@ for (const [name, message] of Object.entries(failures)) {
   });
 }
 
+// While a slow request runs, show where it stands.
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const source = event.detail.elt;
+  const address = source.dataset.progress;
+  if (!address) return;
+  const line = source.closest(".loading, .more").querySelector("[data-progress-text]");
+  const timer = setInterval(async () => {
+    if (!source.isConnected || !source.classList.contains("htmx-request")) return clearInterval(timer);
+    // A missed update is not worth an error: the request itself reports its own.
+    const response = await fetch(address).catch(() => null);
+    const text = response?.ok ? await response.text() : "";
+    if (text) line.textContent = text;
+  }, 500);
+});
+
 // Phone: the sidebar is a drawer.
 const toggle = document.querySelector(".drawer-toggle");
 if (toggle) {
@@ -135,6 +150,10 @@ if (addDialog) {
 // Switching between Music video and Concert searches again at once.
 const addSearch = document.querySelector(".add-search");
 if (addSearch) {
+  // New words are a new search: the names Discover gave no longer apply.
+  addSearch.elements.q.addEventListener("input", () => {
+    for (const field of addSearch.querySelectorAll('input[type="hidden"], .notice')) field.remove();
+  });
   addSearch.addEventListener("change", (event) => {
     const query = addSearch.elements.q.value.trim();
     // A link does not depend on the type: sending it again would only reopen the dialog.

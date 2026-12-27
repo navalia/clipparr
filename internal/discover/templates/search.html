@@ -1,0 +1,39 @@
+{{define "toolbar"}}{{end}}
+
+{{define "content"}}
+<h1>Discover</h1>
+<form class="add-search" action="{{.Base}}add/discover" role="search">
+  <div class="search-bar">
+    <span class="search-icon">{{template "icon" "search"}}</span>
+    <input type="search" name="q" value="{{.Data.Query}}" placeholder="Search an artist on MusicBrainz" aria-label="Artist" autocomplete="off"{{if not .Data.Query}} autofocus{{end}}>
+    <button class="button primary">Search</button>
+  </div>
+</form>
+{{if .Data.Query}}
+<div hx-get="{{.Base}}add/discover/artists?q={{urlquery .Data.Query}}" hx-trigger="load" hx-swap="outerHTML" class="loading" data-progress="{{.Base}}add/discover/progress?for=artists/{{urlquery .Data.Query}}">
+  <p class="notice" role="status"><span class="spinner"></span> <span data-progress-text>Asking MusicBrainz…</span></p>
+</div>
+{{else}}
+<p class="empty hint">Find an artist to see their official music videos and concerts.</p>
+{{end}}
+{{end}}
+
+{{define "artists"}}
+{{if .Data.Error}}<p class="alert" role="alert">{{.Data.Error}}</p>
+{{else if not .Data.Artists}}<p class="empty">MusicBrainz knows no artist by this name. Check the spelling.</p>
+{{else}}
+<table class="list">
+  <thead><tr><th>Artist</th><th>Description</th><th>Type</th><th>Country</th></tr></thead>
+  <tbody>
+    {{range .Data.Artists}}
+    <tr>
+      <td class="list-name"><a class="link" href="{{$.Base}}add/discover/artist/{{.ID}}?name={{.Name}}">{{.Name}}</a></td>
+      <td>{{.Disambiguation}}</td>
+      <td>{{.Type}}</td>
+      <td>{{.Country}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}
+{{end}}

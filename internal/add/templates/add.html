@@ -3,6 +3,8 @@
 {{define "content"}}
 <h1>Add New</h1>
 <form class="add-search" action="{{.Base}}add" role="search">
+  {{if .Data.Known.Artist}}<input type="hidden" name="artist" value="{{.Data.Known.Artist}}"><input type="hidden" name="title" value="{{.Data.Known.Title}}">
+  <p class="notice">Looking for <strong>{{.Data.Known.Title}}</strong> by {{.Data.Known.Artist}}. The download dialog uses these names.</p>{{end}}
   <div class="search-bar">
     <span class="search-icon">{{template "icon" "search"}}</span>
     <input type="search" name="q" value="{{.Data.Query}}" placeholder="Search YouTube or paste a video link" aria-label="Search or paste a link" autocomplete="off"{{if not .Data.Query}} autofocus{{end}}>
@@ -18,7 +20,7 @@
 <p class="hint"><button type="button" class="button" data-open-add data-auto hx-get="{{.Base}}add/resolve?q={{urlquery .Data.Query}}"
     hx-trigger="load, click" hx-target="#add-content" hx-sync="#add-dialog:replace">Review this video</button></p>
 {{else if .Data.Search}}
-<div hx-get="{{.Base}}add/search?q={{urlquery .Data.Query}}&kind={{.Data.Kind}}" hx-trigger="load" hx-swap="outerHTML">
+<div hx-get="{{.Base}}add/search?q={{urlquery .Data.Query}}&kind={{.Data.Kind}}{{.Data.Known.Query}}" hx-trigger="load" hx-swap="outerHTML">
   <p class="notice" role="status">Searching YouTube…</p>
 </div>
 {{else if not .Data.Query}}

@@ -14,7 +14,10 @@ var navigation = []navItem{
 		{Label: "Music Videos", Path: "library/videos"},
 		{Label: "Concerts", Path: "library/concerts"},
 	}},
-	{Label: "Add New", Icon: "add", Path: "add", Section: "add"},
+	{Label: "Add New", Icon: "add", Path: "add", Section: "add", Children: []navItem{
+		{Label: "Search", Path: "add"},
+		{Label: "Discover", Path: "add/discover"},
+	}},
 	{Label: "Activity", Icon: "activity", Path: "activity/queue", Section: "activity", Children: []navItem{
 		{Label: "Queue", Path: "activity/queue"},
 		{Label: "History", Path: "activity/history"},

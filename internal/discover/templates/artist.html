@@ -1,0 +1,43 @@
+{{define "toolbar"}}
+<a class="tool" href="{{.Base}}add/discover">{{template "icon" "back"}}<span>Discover</span></a>
+{{end}}
+
+{{define "content"}}
+<h1>{{.Data.Name}}</h1>
+<nav class="tabs" aria-label="Type">
+  <a href="{{.Base}}add/discover/artist/{{.Data.ID}}?name={{.Data.Name}}&kind=video"{{if eq .Data.Kind "video"}} aria-current="page"{{end}}>Music Videos</a>
+  <a href="{{.Base}}add/discover/artist/{{.Data.ID}}?name={{.Data.Name}}&kind=concert"{{if eq .Data.Kind "concert"}} aria-current="page"{{end}}>Concerts</a>
+</nav>
+<div hx-get="{{.Base}}add/discover/artist/{{.Data.ID}}/entries?name={{urlquery .Data.Name}}&kind={{.Data.Kind}}" hx-trigger="load" hx-swap="outerHTML" class="loading" data-progress="{{.Base}}add/discover/progress?for={{.Data.Kind}}/{{.Data.ID}}">
+  <p class="notice" role="status"><span class="spinner"></span> <span data-progress-text>Asking MusicBrainz…</span></p>
+</div>
+{{end}}
+
+{{define "entries"}}
+<div class="listing">
+{{if .Data.Error}}<p class="alert" role="alert">{{.Data.Error}}</p>{{end}}
+{{if .Data.Rows}}
+<table class="list">
+  <thead><tr><th>Title</th><th>Year</th><th>Status</th><th><span class="hidden">Action</span></th></tr></thead>
+  <tbody>
+    {{range .Data.Rows}}
+    <tr>
+      <td class="list-name">{{.Title}}</td>
+      <td data-label="Year">{{if .Year}}{{.Year}}{{else}}–{{end}}</td>
+      <td>{{if .InLibrary}}<span class="badge">In library</span>{{end}}</td>
+      <td class="row-actions"><a class="button" href="{{$.Base}}add?{{.Query}}">Search on YouTube</a></td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{else if .Data.Next}}<p class="empty">No {{if eq .Data.Kind "concert"}}concert video releases{{else}}music videos{{end}} in what was read so far.</p>
+{{else if not .Data.Error}}<p class="empty">MusicBrainz lists no {{if eq .Data.Kind "concert"}}concert video releases{{else}}music videos{{end}} for this artist. You can still <a class="link" href="{{.Base}}add">search YouTube</a>.</p>
+{{end}}
+{{if .Data.Next}}
+<div class="more">
+  <span role="status" data-progress-text>{{.Data.Listing.Read}} of {{.Data.Listing.Total}} results read</span>
+  <button type="button" class="button" hx-get="{{.Base}}add/discover/artist/{{.Data.ID}}/entries?name={{urlquery .Data.Name}}&kind={{.Data.Kind}}&pages={{.Data.Next}}" hx-target="closest .listing" hx-swap="outerHTML" hx-disabled-elt="this" data-progress="{{.Base}}add/discover/progress?for={{.Data.Kind}}/{{.Data.ID}}"><span class="spinner"></span> Load more</button>
+</div>
+{{end}}
+</div>
+{{end}}
