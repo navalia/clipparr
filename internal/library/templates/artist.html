@@ -1,5 +1,6 @@
 {{define "toolbar"}}
 <a class="tool" href="{{.Base}}library/{{.Data.Section.Slug}}">{{template "icon" "back"}}<span>{{.Data.Section.Title}}</span></a>
+<a class="tool" href="{{.Base}}add/discover?q={{.Data.Name}}&kind={{.Data.Section.Kind}}">{{template "icon" "search"}}<span>Discover</span></a>
 <span class="spacer"></span>
 <button type="button" class="tool danger" hx-get="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/delete" hx-target="#dialog-host">{{template "icon" "delete"}}<span>Delete artist</span></button>
 {{end}}

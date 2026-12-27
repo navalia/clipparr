@@ -27,9 +27,12 @@ var artistID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 
 type searchPage struct {
 	Query string
+	// Kind is the tab an artist of the results opens on.
+	Kind library.Kind
 }
 
 type artists struct {
+	Kind    library.Kind
 	Artists []Artist
 	Error   string
 }
@@ -79,7 +82,7 @@ func Register(mux *http.ServeMux, shell *web.Shell, source *MusicBrainz, videos 
 
 	mux.Handle("GET /add/discover/progress", loading)
 	mux.HandleFunc("GET /add/discover", func(w http.ResponseWriter, r *http.Request) {
-		search.Render(w, about, searchPage{strings.TrimSpace(r.URL.Query().Get("q"))})
+		search.Render(w, about, searchPage{strings.TrimSpace(r.URL.Query().Get("q")), kindOf(r)})
 	})
 	mux.HandleFunc("GET /add/discover/artists", func(w http.ResponseWriter, r *http.Request) {
 		ctx, done := loading.watch(r.Context(), "artists/"+r.URL.Query().Get("q"))
@@ -119,7 +122,7 @@ func findArtists(r *http.Request, source *MusicBrainz) artists {
 		slog.Warn("search artists", "name", name, "error", err)
 		return artists{Error: web.Sentence(err)}
 	}
-	return artists{Artists: found}
+	return artists{Kind: kindOf(r), Artists: found}
 }
 
 func findEntries(r *http.Request, source *MusicBrainz, videos *library.Library) entries {

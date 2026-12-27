@@ -10,7 +10,7 @@
   </div>
 </form>
 {{if .Data.Query}}
-<div hx-get="{{.Base}}add/discover/artists?q={{urlquery .Data.Query}}" hx-trigger="load" hx-swap="outerHTML" class="loading" data-progress="{{.Base}}add/discover/progress?for=artists/{{urlquery .Data.Query}}">
+<div hx-get="{{.Base}}add/discover/artists?q={{urlquery .Data.Query}}&kind={{.Data.Kind}}" hx-trigger="load" hx-swap="outerHTML" class="loading" data-progress="{{.Base}}add/discover/progress?for=artists/{{urlquery .Data.Query}}">
   <p class="notice" role="status"><span class="spinner"></span> <span data-progress-text>Asking MusicBrainz…</span></p>
 </div>
 {{else}}
@@ -27,7 +27,7 @@
   <tbody>
     {{range .Data.Artists}}
     <tr>
-      <td class="list-name"><a class="link" href="{{$.Base}}add/discover/artist/{{.ID}}?name={{.Name}}">{{.Name}}</a></td>
+      <td class="list-name"><a class="link" href="{{$.Base}}add/discover/artist/{{.ID}}?name={{.Name}}&kind={{$.Data.Kind}}">{{.Name}}</a></td>
       <td>{{.Disambiguation}}</td>
       <td>{{.Type}}</td>
       <td>{{.Country}}</td>
