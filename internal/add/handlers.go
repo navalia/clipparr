@@ -152,8 +152,8 @@ func (a *Add) Register(mux *http.ServeMux, shell *web.Shell) error {
 			view.Fragment(w, "add-error", message(err))
 			return
 		}
-		w.Header().Set("HX-Redirect", shell.Base()+"activity/queue")
-		w.WriteHeader(http.StatusNoContent)
+		// The dialog stays; the Activity badge follows the queue's own events.
+		view.Fragment(w, "queued", nil)
 	})
 	return nil
 }

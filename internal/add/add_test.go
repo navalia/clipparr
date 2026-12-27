@@ -176,7 +176,7 @@ func TestDialog(t *testing.T) {
 		return response
 	}
 	expect(post("Numb").Body.String(), "never overwritten")
-	if response := post("Numb again"); response.Header().Get("HX-Redirect") != "/activity/queue" {
+	if response := post("Numb again"); response.Header().Get("HX-Redirect") != "" || !strings.Contains(response.Body.String(), "Added to the queue.") {
 		t.Errorf("not queued: %s", response.Body)
 	}
 	if jobs := queue.Jobs(); len(jobs) != 1 || jobs[0].Duration != 187*time.Second {
