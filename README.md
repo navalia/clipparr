@@ -29,7 +29,19 @@ The image is built on the host (x86-64) and is not in any registry.
 4. Open `http://<host>:7979` and create the account straight away: until then, whoever
    gets there first can.
 
-To update, build again and update the stack, with **Re-pull image** off.
+### Updating
+
+Create `.env` in the project folder (ignored by Git and Docker, keep it private):
+
+```bash
+PORTAINER_TOKEN=...        # Portainer → My account → Access tokens
+PORTAINER_STACK_ID=...     # the id= in the address of the stack page
+PORTAINER_ENDPOINT_ID=...  # the number after #!/ in that address
+# PORTAINER_URL=https://localhost:9443
+```
+
+Then `./scripts/build.sh` builds the image and recreates the stack. A running download is
+interrupted.
 
 ## Updating yt-dlp
 
