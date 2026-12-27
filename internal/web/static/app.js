@@ -62,6 +62,22 @@ for (const [name, message] of Object.entries(failures)) {
   });
 }
 
+// Search results: list or grid, remembered by this browser.
+const showLayout = (layout) => {
+  document.body.classList.toggle("results-grid", layout === "grid");
+  for (const button of document.querySelectorAll("[data-layout]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.layout === layout));
+  }
+};
+document.addEventListener("click", (event) => {
+  const chosen = event.target.closest("[data-layout]")?.dataset.layout;
+  if (!chosen) return;
+  localStorage.setItem("clipparr.results", chosen);
+  showLayout(chosen);
+});
+// The buttons arrive with the results.
+document.addEventListener("htmx:load", () => showLayout(localStorage.getItem("clipparr.results") || "list"));
+
 // While a slow request runs, show where it stands.
 document.addEventListener("htmx:beforeRequest", (event) => {
   const source = event.detail.elt;

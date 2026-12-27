@@ -4,24 +4,28 @@
 {{else if not .Data.Rows}}
 <p class="empty">YouTube found nothing. Try other words.</p>
 {{else}}
+<div class="layout-switch" role="group" aria-label="Layout">
+  <button type="button" data-layout="grid" aria-pressed="false" title="Grid" aria-label="Grid">{{template "icon" "view"}}</button>
+  <button type="button" data-layout="list" aria-pressed="true" title="List" aria-label="List">{{template "icon" "sort"}}</button>
+</div>
 <table class="results">
-  <thead>
-    <tr><th><span class="hidden">Thumbnail</span></th><th>Title</th><th>Channel</th><th>Duration</th><th>Views</th><th>Status</th><th><span class="hidden">Action</span></th></tr>
-  </thead>
   <tbody>
     {{range .Data.Rows}}
     <tr>
-      <td class="thumb">{{with .Thumbnail}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}</td>
-      <td class="name"><button type="button" class="link title-button" data-open-add
-                hx-get="{{$.Base}}add/resolve?q={{urlquery .URL}}&kind={{$.Data.Kind}}" hx-target="#add-content"
-                hx-sync="#add-dialog:replace">{{.Title}}</button></td>
-      <td class="channel">{{.Channel}}{{if .Verified}} <span title="Verified channel">✓</span>{{end}}</td>
-      <td class="length">{{.Duration}}</td>
-      <td class="views">{{.Views}}</td>
-      <td class="state">
-        {{if .InLibrary}}<span class="badge">In library</span>{{end}}
-        {{if .InQueue}}<span class="badge">In queue</span>{{end}}
-        {{with .Live}}<span class="badge">{{.}}</span>{{end}}
+      <td class="thumb">
+        {{with .Thumbnail}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}
+        {{with .Duration}}<span class="length">{{.}}</span>{{end}}
+      </td>
+      <td class="result-text">
+        <button type="button" class="link title-button" data-open-add hx-get="{{$.Base}}add/resolve?q={{urlquery .URL}}&kind={{$.Data.Kind}}"
+                hx-target="#add-content" hx-sync="#add-dialog:replace">{{.Title}}</button>
+        <div class="meta">
+          <span>{{.Channel}}{{if .Verified}} <span title="Verified channel">✓</span>{{end}}</span>
+          {{with .Views}}<span>{{.}} views</span>{{end}}
+          {{if .InLibrary}}<span class="badge">In library</span>{{end}}
+          {{if .InQueue}}<span class="badge">In queue</span>{{end}}
+          {{with .Live}}<span class="badge">{{.}}</span>{{end}}
+        </div>
       </td>
       <td class="action">
         <button type="button" class="button" aria-label="Add {{.Title}}" title="Add" data-open-add
