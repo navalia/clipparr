@@ -99,3 +99,29 @@ other settings.
 
 `./scripts/dev.sh` runs the app against `.dev/`; `./scripts/sample-library.sh` fills it
 with small generated videos. Tools are expected in `.tools/`.
+
+## Credits
+
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and
+  [Deno](https://deno.com): downloading and media processing
+- [htmx](https://htmx.org): the interactive parts of the pages
+- [MusicBrainz](https://musicbrainz.org) and the
+  [Spotify Web API](https://developer.spotify.com/documentation/web-api): music metadata
+- [Radarr](https://radarr.video) and [Sonarr](https://sonarr.tv): the interface is modelled on
+  theirs; no code or artwork is taken from them
+
+Clipparr is not affiliated with any of these projects or services, or with YouTube.
+
+## Contributing
+
+- Open an issue before starting anything large.
+- Read the rules in [SPEC.md](SPEC.md), section 15: they are not to be broken.
+- Everything is in English: code, comments, interface and commit messages
+  ([Conventional Commits](https://www.conventionalcommits.org)).
+- Before sending a change, `gofmt -l cmd internal` must print nothing, and
+  `go vet ./...` and `go test ./...` must pass.
+- No new dependency without agreeing on it first.
+
+## License
+
+[MIT](LICENSE)
