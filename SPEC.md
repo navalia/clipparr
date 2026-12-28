@@ -1,6 +1,6 @@
 # Clipparr: specification
 
-A self-hosted web app, in the style of Radarr and Sonarr, that downloads music videos and live concerts from YouTube into an existing library. You either paste a link or run an interactive search inside the app.
+A self-hosted web app, in the style of Radarr and Sonarr, that downloads music videos and live concerts from YouTube into an existing library. You either paste a link or run an interactive search inside the app; MusicBrainz and Spotify help to find what to search for.
 
 ## 1. How to use this file
 
@@ -12,24 +12,26 @@ A self-hosted web app, in the style of Radarr and Sonarr, that downloads music v
 
 ## 2. Scope
 
-### Goals for v1
+### Goals
 
 - Paste a YouTube video link, review the details, download it.
-- Search YouTube from inside the app and pick a result from a table, as in Radarr's Interactive Search.
+- Search YouTube from inside the app and pick a result, as in Radarr's Interactive Search.
 - Mark each item as **Music video** or **Concert**, and edit artist and title before downloading.
 - Save files in the existing folder structure, with the existing naming.
 - Show a queue with live progress, a history, and the library already on disk.
 - Warn when a video is probably already in the library.
+- Manage the library on request: play, rename, delete.
+- Find what to download from public metadata (MusicBrainz) and the user's Spotify account.
 - Look and feel like the *arr apps.
 
-### Not in v1
+### Out of scope
 
 - Monitoring artists or downloading anything without a click
 - Torrents, Usenet, Prowlarr
-- Deleting, renaming or moving existing library files
-- IMVDb, MusicBrainz, TMDB or setlist.fm metadata
+- Downloading from sites other than YouTube (may come later)
+- Converting or transcoding files
+- Downloading a whole playlist at once
 - Multiple users
-- Sites other than YouTube
 - Mobile apps
 
 ## 3. Environment
@@ -65,7 +67,7 @@ Checked on 2026-12-26 from inside the code-server container.
 - `/config` in this container is **code-server's home**, not the app's. In development always set `CONFIG_DIR`, `VIDEOS_DIR` and `CONCERTS_DIR` to folders under `.dev/` (gitignored).
 - Packages installed into the system are lost when the container is recreated. Keep project tools inside the project. A new system package goes into the code-server stack, which the user edits.
 - Go, Deno and `yt-dlp` go in `.tools/` (gitignored), as official standalone releases.
-- The app is viewed through a path prefix: open `/absproxy/7979/` (the prefix is kept) and set `BASE_PATH` to it. `BASE_PATH` is `/` in production. Not tried yet: confirm in M0.
+- The app is viewed through a path prefix: open `/absproxy/7979/` (the prefix is kept) and set `BASE_PATH` to it. `BASE_PATH` is `/` in production.
 
 ## 4. The existing library
 
@@ -94,7 +96,7 @@ Checked on 2026-12-26 from inside the code-server container.
         └── Linkin Park - What I've Done.mp4
 ```
 
-At the time of writing there are 23 music videos and 10 concerts. Formats are mp4, mkv and webm.
+When the project started there were 23 music videos and 10 concerts. Formats are mp4, mkv and webm.
 
 ### Naming rule
 
@@ -104,6 +106,7 @@ concerts/{Artist}/{Artist} ~ {Event}.{ext}
 ```
 
 - Split a file name on the **first** `" ~ "` only, or on `" - "` in files named the older way. `Lenora - LENOLIVE - Arena 2008` is artist `Lenora`, title `LENOLIVE - Arena 2008`.
+- That is the default; Settings can change the file format, separately for music videos and concerts.
 - New files use `~`: Jellyfin reads files that start with the folder name and `-` as versions of one video.
 - When reading the library, the folder name is the authority for the artist.
 - The existing files use yt-dlp's full-width replacements for forbidden characters. Do the same, so new names match old ones:
@@ -125,13 +128,13 @@ concerts/{Artist}/{Artist} ~ {Event}.{ext}
 
 - Most existing files are `1000:1000` with mode `644`. Three mkv files are `root:root`.
 - The other *arr containers run as `999:1000`, but that user probably **cannot write** into the existing artist folders. Run this app as `1000:1000`.
-- Folder ownership has not been checked yet. Before the first deploy, run:
+- Before mounting the real library, check the folder ownership:
 
 ```bash
 find /srv/media/music/videos /srv/media/music/concerts -type d -exec ls -ldn {} +
 ```
 
-- Create files as `664` and folders as `775` (umask `002`).
+- Create files as `664` and folders as `775` (umask `002`), unless Settings sets other permissions.
 
 ## 5. Stack
 
@@ -163,19 +166,25 @@ Reference: https://github.com/yt-dlp/yt-dlp/wiki/EJS
 clipparr/
 ├── SPEC.md                   # requirements
 ├── README.md
+├── LICENSE
 ├── Dockerfile
 ├── compose.yml.example
-├── .env.example
+├── scripts/                  # development, sample library, build and redeploy
+├── .env                      # gitignored: Portainer access for scripts/build.sh
 ├── .dev/                     # gitignored: dev config, sample library
 ├── .tools/                   # gitignored: Go, Deno, yt-dlp
 ├── go.mod
-├── cmd/clipparr/             # entry point
+├── cmd/clipparr/             # entry point and routes
 └── internal/                 # one folder per feature: types, handlers, templates
     ├── add/                  # URL parsing, search, video details, title parsing
+    ├── auth/                 # account, sessions, login
+    ├── connectors/           # YouTube cookies, Spotify
+    ├── discover/             # MusicBrainz
     ├── download/             # queue, history, yt-dlp process, import step
-    ├── library/              # scanner, naming, duplicate detection
+    ├── library/              # scanner, naming, duplicates, play, rename, delete
+    ├── playlists/            # Spotify playlists and search
     ├── settings/             # settings.json and its pages
-    ├── system/               # health, status, yt-dlp update
+    ├── system/               # health, status, logs, yt-dlp update
     └── web/                  # layout, static files, things two or more features use
 ```
 
@@ -187,16 +196,16 @@ clipparr/
 2. The server extracts the video ID and rebuilds a canonical `https://www.youtube.com/watch?v={id}` URL. It never passes the pasted string to yt-dlp.
 3. The server fetches the details and suggests type, artist and title.
 4. The **Add dialog** opens with editable fields, the exact target path, and any duplicate warning.
-5. **Download** adds the item to the queue.
+5. **Download** adds the item to the queue. The dialog stays open and confirms; the sidebar badge follows the queue.
 
-Accept `youtube.com/watch`, `youtu.be`, `/shorts/`, `/live/`, `/embed/`, `music.youtube.com` and `m.youtube.com`. If a link holds both a video and a playlist, use only the video. Reject a playlist-only link with a clear message until M6.
+Accept `youtube.com/watch`, `youtu.be`, `/shorts/`, `/live/`, `/embed/`, `music.youtube.com` and `m.youtube.com`. If a link holds both a video and a playlist, use only the video. Reject a playlist-only link with a clear message.
 
 ### 6.2 Interactive search
 
 1. The user types a query, for example `linkin park numb`, and picks **Music video** or **Concert**.
-2. Results show in a table: thumbnail, title, channel, duration, views, status, action.
-3. Rows already in the library or in the queue carry a badge.
-4. The action button opens the same Add dialog as above.
+2. Results show as cards (thumbnail with duration, title, channel, views, add button), in a list or a three-column grid; phones only have the list.
+3. Results already in the library or in the queue carry a badge.
+4. Clicking a result opens the same Add dialog as above.
 
 Flat search results do **not** include the available resolutions. Load them when the Add dialog opens, not for every row.
 
@@ -204,6 +213,8 @@ Sorting suggestions, all visible to the user and never hiding a row:
 
 - Music video: prefer official channels, channels that match the artist, and titles with "official video". Lower the rank of lyric videos, covers, reactions and karaoke.
 - Concert: prefer long videos (over 20 minutes) and titles with "full concert", "live at" or "full show".
+
+The artist and title in the dialog always come from the chosen video, never from the words searched for. The artist field says whether the library has that name, has nothing like it, or has a similar one, which a click writes in.
 
 ### 6.3 Download and import
 
@@ -213,16 +224,16 @@ queued → downloading → processing → importing → completed
                           failed / cancelled
 ```
 
-1. Check free space on the work disk and on the destination disk.
+1. Check free space on the work disk and on the destination disk (the minimum is a setting; the check can be turned off).
 2. Download into `{CONFIG_DIR}/work/{jobId}/`. **Never** download inside the library.
 3. Validate the result with `ffprobe`: at least one video stream, one audio stream, and a duration close to the expected one.
 4. Move it to the destination folder under a temporary name with a non-video extension: `.{jobId}.partial`. When the work folder is on another disk or mount, copy it and remove the original.
 5. Give it the final name without ever replacing an existing file (for example `link()` and then `unlink()`, which fails if the target exists).
-6. Record it, delete the work folder. Jellyfin picks new files up by itself.
+6. Record it, delete the work folder. Permissions and file date follow Settings. Jellyfin picks new files up by itself.
 
 Steps 4 and 5 exist because Jellyfin, ErsatzTV and Tunarr may scan at any moment and must never see a half-written video.
 
-If the target exists, the import fails with a clear message and the user can change the title. **v1 never overwrites or deletes a library file.**
+If the target exists, the import fails with a clear message and the user can change the title. **A download never overwrites or deletes a library file.**
 
 On startup, move jobs that were left in an active state back to `queued`, and remove stale `.partial` files that belong to known job IDs.
 
@@ -245,11 +256,12 @@ yt-dlp --ignore-config --no-playlist -J -- {canonicalUrl}
 Download:
 
 ```
-yt-dlp --ignore-config --no-playlist --newline
+yt-dlp --ignore-config --no-playlist --newline --progress --no-mtime
   --progress-template "download:PROGRESS %(progress)j"
   -S "res:1080,vcodec:h264,acodec:aac"
   --merge-output-format mp4
   -o "{CONFIG_DIR}/work/{jobId}/video.%(ext)s"
+  [--cookies {CONFIG_DIR}/cookies.txt]
   -- {canonicalUrl}
 ```
 
@@ -284,7 +296,7 @@ Map these to a short explanation and a suggested action: bot check ("Sign in to 
 
 ### Cookies
 
-Optional `{CONFIG_DIR}/cookies.txt`, passed with `--cookies` only if the file exists. Explain in the UI that using cookies can put the Google account at risk, so a secondary account is safer. Never log or return the file's content.
+Optional `{CONFIG_DIR}/cookies.txt`, uploaded in Settings → Connectors and passed with `--cookies` only if the file exists. Only YouTube and Google cookies are kept. The page warns that using cookies can put the Google account at risk, so a secondary account is safer. Never log or return the file's content.
 
 ## 8. Title parsing
 
@@ -327,8 +339,11 @@ The reversed `Title - Artist` order is common. Use the channel name and the know
 
 | Where | Content |
 |---|---|
-| `{CONFIG_DIR}/jobs.json` | Queue and history: id, YouTube ID, kind (`video` or `concert`), artist, title, profile, status, progress, step, error code and detail, target path, source title, channel, duration, thumbnail URL, timestamps |
+| `{CONFIG_DIR}/jobs.json` | Queue and history: id, YouTube ID, kind (`video` or `concert`), artist, title, profile, status, step, error code and detail, target path, source title, channel, duration, thumbnail URL, upload date, timestamps |
 | `{CONFIG_DIR}/settings.json` | Media management, default profile, user name, password hash, session key (mode `600`) |
+| `{CONFIG_DIR}/cookies.txt` | YouTube cookies, if connected |
+| `{CONFIG_DIR}/spotify.json` | Spotify client ID and refresh token (mode `600`) |
+| `{CONFIG_DIR}/bin`, `work`, `cache` | The yt-dlp copy in use, downloads in progress, extracted poster frames |
 | Memory | Library items: kind, artist, title, path, size, modification time, duration, resolution, codecs |
 
 - Write a file under a temporary name, then rename it over the old one. One owner per file.
@@ -337,7 +352,7 @@ The reversed `Title - Artist` order is common. Use the channel name and the know
 
 ### Routes
 
-The server returns HTML pages and fragments, not a JSON API. One page per entry in section 10, plus actions for search, resolve, path preview, add, cancel, retry, library scan, settings, yt-dlp update, login and logout.
+The server returns HTML pages and fragments, not a JSON API. One page per entry in section 10, plus the actions those pages need.
 
 - `GET /events`: Server-Sent Events for job and library changes
 - `GET /health`: container health check, no login needed
@@ -354,7 +369,7 @@ As in Radarr and Sonarr:
 - On first start the app asks for a user name and password before anything else.
 - **Authentication required** in Settings: **Enabled** (default) or **Disabled for local addresses**. Local means loopback, private IPv4 ranges, link-local and IPv6 unique local; Tailscale's `100.64.0.0/10` is not local. Behind the reverse proxy, when the direct peer is local, use the last `X-Forwarded-For` address.
 - Login page with **Remember me** and a logout entry. User name and password are changed in Settings.
-- Signed, HTTP-only session cookie. Passwords are hashed with PBKDF2 (`crypto/pbkdf2`). Limit login attempts.
+- Signed, HTTP-only session cookie. Passwords are hashed with PBKDF2 (`crypto/pbkdf2`). Limit login attempts: five in five minutes for each address.
 
 ### Security
 
@@ -369,22 +384,27 @@ Layout and style must be identical to Radarr and Sonarr, with our own accent col
 
 ### Layout
 
-- **Sidebar, 210 px:** logo; Library (Music Videos, Concerts); Add New; Activity (Queue, History); Settings; System. The Queue entry shows a count badge.
+- **Sidebar, 210 px:** logo; Library (Music Videos, Concerts); Add New (Search, Discover, Playlists, Spotify); Activity (Queue, History); Settings (Media Management, Profiles, Connectors, General); System (Status, Logs). The Activity entry shows a count badge.
 - **Top bar, 60 px:** one search box that accepts a link or a query.
 - **Page toolbar:** icon buttons with small labels, as in Radarr.
+- **Dropdowns:** selects and suggestion fields are drawn by the app, in Radarr's style, and work with the keyboard.
+- **Dialogs:** the page behind does not scroll, and the close button is not preselected.
 
 ### Pages
 
-- **Library:** poster grid grouped by artist, with a table view as an option. Filter by name, sort by name, date or size. An artist page lists its files with resolution, codec, size and duration. Each file opens a media info dialog, which can delete it. The page can delete the artist folder with everything inside. Both deletions are permanent. A folder without videos stays listed. The toolbar can rename files to the current file format: a preview lists old and new names by artist, with the files named after each video (`.nfo`, images, subtitles), and only the ticked ones are renamed. Nothing is overwritten and artist folders keep their names.
-- **Add New:** the link box and the interactive search, with the results table.
-- **Play:** each video of an artist in the library plays in a dialog, as it is on disk. Nothing is converted: what the browser cannot decode does not play.
-- **Add New → Discover:** search an artist on MusicBrainz and list their music videos (recordings marked as video) and concerts (official live releases on a video format; digital releases cannot be told from audio and are left out). Entries already in the library are marked, and each opens the YouTube search with artist and title as search words; the download dialog still reads them from the chosen video. Results come 100 at a time, with "Load more" for the next ones. A third tab, Songs, lists the artist's tracks from the connected Spotify account (50 results at a time, reissue suffixes dropped), each searched as a music video. One request a second, cached in memory; nothing personal is sent.
-- **Add New → Playlists:** with a Spotify account connected (Settings → Connectors, the user's own developer app, PKCE), lists their own and collaborative playlists and their songs, marking those in the library; each opens the YouTube search. Only names are read. The refresh token is kept in `spotify.json` in the config folder, readable by the owner only.
+- **Library:** poster grid grouped by artist, with a table view as an option. Filter by name, sort by name, date or size. A folder without videos stays listed.
+- **Artist page:** the files with resolution, codec, size and duration. Each one can be played, inspected in a media info dialog and deleted. The page can delete the artist folder with everything inside, and links to Discover for that artist. Deletions are permanent unless a recycling bin is set.
+- **Play:** the video plays in a dialog, as it is on disk. Nothing is converted: what the browser cannot decode does not play.
+- **Rename:** the toolbar can rename files to the current file format. A preview lists old and new names by artist, with the files named after each video (`.nfo`, images, subtitles), and only the ticked ones are renamed. Nothing is overwritten and artist folders keep their names.
+- **Add New → Search:** the link box and the interactive search of section 6.
+- **Add New → Discover:** search an artist on MusicBrainz and list their music videos (recordings marked as video) and concerts (official live releases on a video format; digital releases cannot be told from audio and are left out). Entries already in the library are marked, and each opens the YouTube search with artist and title as search words. Results come 100 at a time, with "Load more" for the next ones, and the page shows the progress of the requests. A third tab, Songs, lists the artist's tracks from the connected Spotify account (50 results at a time, reissue suffixes dropped), each searched as a music video. One request a second to MusicBrainz, retried when the service is busy, cached in memory for an hour; nothing personal is sent.
+- **Add New → Playlists:** with a Spotify account connected, lists the user's own and collaborative playlists and their songs, marking those in the library; each opens the YouTube search. Only names are read.
 - **Add New → Spotify:** free search of the Spotify catalogue with the connected account: matching artists and songs, or all the songs of a chosen artist, each searched on YouTube as a music video. 30 results at a time.
 - **Queue:** progress, speed, time left, cancel, retry.
 - **History:** result, date, target path, and the full error when a job failed.
-- **Settings**, laid out as in Radarr: Media Management (naming, with separate file formats for music videos and concerts, empty folders, free space, file analysis, rescan, file date, recycling bin, permissions, root folders), Profiles (default quality), Connectors (accounts on other services; YouTube is connected with a cookies file, keeping only YouTube and Google cookies, with a warning to use a secondary account because it can be suspended), General (login).
-- **System:** versions, disk space, folder permissions, yt-dlp update, recent log lines.
+- **Settings**, laid out as in Radarr: Media Management (naming, with separate file formats for music videos and concerts, empty folders, free space, file analysis, rescan, file date, recycling bin, permissions, root folders), Profiles (default quality), Connectors, General (login).
+- **Connectors:** YouTube, with a cookies file; Spotify, with the user's own developer app (PKCE), with the steps to create it on the page. The user pastes back the loopback address Spotify sends the browser to.
+- **System:** Status (versions, disk space, folder permissions, yt-dlp update) and Logs (recent lines).
 
 Library images: use `poster.jpg` or `folder.jpg` in the artist folder if present, otherwise a frame extracted with ffmpeg and cached in `{CONFIG_DIR}/cache`, with a placeholder until it exists. Do not write images into the library.
 
@@ -412,6 +432,8 @@ Font: `Roboto, "Open Sans", "Segoe UI", system-ui, sans-serif`, 14 px. Corners 4
 Everything must work with the keyboard, keep readable contrast, and fit a phone screen: the sidebar becomes a drawer and tables become lists.
 
 ## 11. Milestones
+
+M0 to M5 are done, and so are Discover, Play, rename and the Spotify pages added after them. They are kept as the record of what each had to show.
 
 Login ships before the first deploy: it is part of M4.
 
@@ -453,7 +475,7 @@ Settings, System page, yt-dlp update, phone layout, clear error messages.
 
 ### M6: Later, only if asked
 
-Playlist links with a selection list, NFO files, artist artwork, following a channel, subtitles.
+Playlist links with a selection list, NFO files, artist artwork, following a channel, subtitles, other download sources, conversion of the library to HEVC (it would need a change to rule 1).
 
 ## 12. Testing
 
@@ -475,44 +497,17 @@ Playlist links with a selection list, NFO files, artist artwork, following a cha
 
 ## 14. Deploy
 
-The development container cannot run Docker, so the user runs the build and deploys the stack with Portainer. The sources are already on the server: the host folder mounted as `/projects` (look up its path in the code-server stack).
+The development container cannot run Docker, so the user builds the image on the host and deploys the stack with Portainer. The sources are already on the server: the host folder mounted as `/projects` (look up its path in the code-server stack).
 
 ```bash
 docker build -t clipparr:latest <host-projects-folder>/clipparr
 ```
 
-Build the binary in a `golang` image and run it on `debian:bookworm-slim` with ffmpeg, yt-dlp and Deno. `.dockerignore` excludes `.dev` and `.tools`.
+`scripts/build.sh` does the build and recreates the stack through Portainer's API. The image is never pushed to a registry.
 
-`compose.yml.example`, for the default choice in D1. For the first run, mount trial folders instead of the real library:
+The binary is built in a `golang` image and runs on `debian:bookworm-slim` with ffmpeg, yt-dlp and Deno, versions and checksums pinned. `.dockerignore` excludes `.dev`, `.tools` and `.env*`.
 
-```yaml
-services:
-  clipparr:
-    image: clipparr:latest # built on the homelab
-    container_name: clipparr
-    restart: unless-stopped
-    user: "1000:1000" # owner of the existing library files
-    environment:
-      TZ: Etc/UTC
-      PORT: "7979"
-      CONFIG_DIR: /config
-      VIDEOS_DIR: /library/videos
-      CONCERTS_DIR: /library/concerts
-    networks:
-      - proxy
-    ports:
-      - "7979:7979"
-    volumes:
-      - /srv/appdata/clipparr/config:/config
-      # Trial folders. Replace with /srv/media/music/{videos,concerts} after M4.
-      - /srv/media/music-trial/videos:/library/videos
-      - /srv/media/music-trial/concerts:/library/concerts
-
-networks:
-  proxy:
-    name: proxy
-    external: true
-```
+The stack is described in `compose.yml.example`, for the default choice in D1. For the first run, mount trial folders instead of the real library.
 
 Create the folders **before** starting the stack. Otherwise Docker creates them as `root` and the app cannot write to them:
 
