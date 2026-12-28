@@ -4,8 +4,8 @@ A self-hosted web app, in the style of Radarr and Sonarr, that downloads music v
 
 ## 1. How to use this file
 
-1. This is the reference for requirements. The next step to implement is in `PLAN.md`.
-2. Build one milestone at a time (section 11). Before each, write its plan in `PLAN.md` and wait for approval; after it, show how the acceptance criteria were met.
+1. This is the reference for requirements.
+2. Build one milestone at a time (section 11). Before each, propose its plan and wait for approval; after it, show how the acceptance criteria were met.
 3. Settle the open decisions in section 13 with the user when the milestone needs them.
 4. Everything in the repository is in English: code, comments, UI text, docs and commit messages.
 5. If a requirement here turns out to be wrong, say so and update this file in the same change.
@@ -161,7 +161,6 @@ Reference: https://github.com/yt-dlp/yt-dlp/wiki/EJS
 
 ```
 clipparr/
-├── PLAN.md                   # next step
 ├── SPEC.md                   # requirements
 ├── README.md
 ├── Dockerfile

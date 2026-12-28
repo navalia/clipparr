@@ -6,9 +6,42 @@ download.
 
 Requirements are in [SPEC.md](SPEC.md).
 
-## Deploy with Portainer
+## Features
 
-The image is built on the host (x86-64) and is not in any registry.
+**Add New**
+
+- Paste a YouTube link or search, with results as a list or a grid
+- Artist and title suggested from the video, with duplicate and similar-artist warnings
+- Resolutions up to 4K, with estimated size
+- **Discover**: an artist's music videos and concerts from MusicBrainz, and songs from Spotify
+- **Playlists**: your Spotify playlists, each song searched on YouTube
+- **Spotify**: search artists and songs in the Spotify catalogue
+
+**Library**
+
+- Music videos and concerts, as posters or a table
+- In-browser playback (no transcoding) and media info
+- Bulk rename with preview
+- Delete files or artists, with an optional recycling bin
+
+**Activity**
+
+- Download queue with live progress, cancel and retry
+- History with the full error of failed downloads
+
+**Settings and system**
+
+- File naming, file management, permissions, default quality
+- Login, optionally disabled for local addresses
+- YouTube (cookies) and Spotify connectors
+- Status, disk space, logs, yt-dlp update
+
+Phone layout included.
+
+## Install
+
+The image is built on the host (x86-64) and is not in any registry. Adjust the paths in the
+commands below and in `compose.yml.example` to your system.
 
 1. Create the folders **before** starting the stack, or Docker creates them as `root`:
 
@@ -17,7 +50,7 @@ The image is built on the host (x86-64) and is not in any registry.
    sudo chown -R 1000:1000 /srv/appdata/clipparr /srv/media/music-trial
    ```
 
-2. Build the image, from the folder that holds these sources:
+2. Build the image from the source folder:
 
    ```bash
    sudo DOCKER_CONFIG=/tmp/docker-config docker build -t clipparr:latest .
@@ -26,10 +59,13 @@ The image is built on the host (x86-64) and is not in any registry.
    `DOCKER_CONFIG` is needed on hosts where `/root` is read-only.
 
 3. In Portainer: **Stacks → Add stack → Web editor**, paste `compose.yml.example`, deploy.
+   The example joins the external network `proxy`: remove it if you have none.
 4. Open `http://<host>:7979` and create the account straight away: until then, whoever
    gets there first can.
 
-### Updating
+Set `BASE_PATH` to serve the app under a path prefix.
+
+## Update
 
 Create `.env` in the project folder (ignored by Git and Docker, keep it private):
 
@@ -40,22 +76,24 @@ PORTAINER_ENDPOINT_ID=...  # the number after #!/ in that address
 # PORTAINER_URL=https://localhost:9443
 ```
 
-Then `./scripts/build.sh` builds the image and recreates the stack. A running download is
+`./scripts/build.sh` builds the image and recreates the stack. A running download is
 interrupted.
 
-## Updating yt-dlp
+yt-dlp updates from **System → Status**, without rebuilding.
 
-**System → Status → Update yt-dlp**. The app runs its own copy in the config folder, so the
-update survives a rebuild; a newer yt-dlp in a rebuilt image replaces it.
+## Connectors
 
-## Cookies
+In **Settings → Connectors**:
 
-If YouTube asks to confirm you are not a bot, save a `cookies.txt` (Netscape format)
-in the config folder. It holds your session: `chmod 600` it.
+- **YouTube**: upload a `cookies.txt` if YouTube asks to confirm you are not a bot. Use a
+  secondary account: it can be suspended.
+- **Spotify**: connect your own developer app (the page explains how). Spotify requires the
+  app owner to have Premium.
 
 ## Forgotten password
 
-Delete `settings.json` in the config folder and restart the container.
+Delete `settings.json` in the config folder and restart the container. This also resets the
+other settings.
 
 ## Development
 

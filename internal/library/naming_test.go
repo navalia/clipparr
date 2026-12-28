@@ -57,9 +57,9 @@ func TestFold(t *testing.T) {
 func TestTitleFromName(t *testing.T) {
 	cases := map[string]string{
 		"Lenora - LENOLIVE - Arena 2008": "LENOLIVE - Arena 2008",
-		"no separator":                       "no separator",
-		"AC⧸DC ~ Live - Paris":               "Live - Paris",
-		"Artist - Old ~ Name":                "Old ~ Name",
+		"no separator":                   "no separator",
+		"AC⧸DC ~ Live - Paris":           "Live - Paris",
+		"Artist - Old ~ Name":            "Old ~ Name",
 	}
 	for input, want := range cases {
 		if got := titleFromName(input); got != want {
