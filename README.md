@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="" width="96">
+</p>
+
 # Clipparr
 
 A self-hosted, Radarr-style web app that downloads music videos and concerts from
@@ -5,6 +9,12 @@ YouTube into an existing library. For personal use with content you are allowed 
 download.
 
 Requirements are in [SPEC.md](SPEC.md).
+
+![Library](docs/library.png)
+
+| Add a video | Queue |
+|---|---|
+| ![Download dialog](docs/add-dialog.png) | ![Download queue](docs/queue.png) |
 
 ## Features
 
