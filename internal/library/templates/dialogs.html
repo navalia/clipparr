@@ -87,3 +87,66 @@
 {{end}}
 
 {{define "delete-error"}}<p class="alert" role="alert">{{.Data}}</p>{{end}}
+
+{{define "edit"}}
+<dialog class="modal" data-modal aria-labelledby="edit-title">
+  <div class="modal-header">
+    <h2 id="edit-title">Edit video</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  {{if .Data.Error}}<div class="modal-body"><p class="alert" role="alert">{{.Data.Error}}</p></div>{{else}}
+  <form hx-post="{{.Base}}library/{{.Data.Section.Slug}}/edit" hx-target="#edit-result" hx-disabled-elt="find .primary">
+    <input type="hidden" name="path" value="{{.Data.Path}}">
+    <div class="modal-body">
+      <div class="stack"><label for="edit-artist">Artist</label><input id="edit-artist" name="artist" value="{{.Data.Artist}}" required autocomplete="off" autofocus></div>
+      <div class="stack"><label for="edit-name">Title</label><input id="edit-name" name="title" value="{{.Data.Title}}" required autocomplete="off"></div>
+      <div hx-get="{{.Base}}library/{{.Data.Section.Slug}}/edit/preview" hx-include="closest form" hx-target="this"
+           hx-trigger="load, input from:closest form delay:300ms" hx-disabled-elt="unset" aria-live="polite"></div>
+    </div>
+    {{template "edit-footer"}}
+  </form>
+  {{end}}
+</dialog>
+{{end}}
+
+{{define "artist-edit"}}
+<dialog class="modal" data-modal aria-labelledby="edit-title">
+  <div class="modal-header">
+    <h2 id="edit-title">Rename {{.Data.Name}}</h2>
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  </div>
+  <form hx-post="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/edit" hx-target="#edit-result" hx-disabled-elt="find .primary">
+    <div class="modal-body">
+      <p>Only {{.Data.Section.Title}} are renamed.</p>
+      <div class="stack"><label for="edit-artist">Artist</label><input id="edit-artist" name="artist" value="{{.Data.Name}}" required autocomplete="off" autofocus></div>
+      <div hx-get="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/edit/preview" hx-include="closest form" hx-target="this"
+           hx-trigger="load, input from:closest form delay:300ms" hx-disabled-elt="unset" aria-live="polite"></div>
+    </div>
+    {{template "edit-footer"}}
+  </form>
+</dialog>
+{{end}}
+
+{{define "edit-footer"}}
+<div class="modal-footer confirm rename-footer">
+  <div id="edit-result" aria-live="assertive"></div>
+  <div class="choices">
+    <button type="button" class="button" data-close>Cancel</button>
+    <button class="button primary">Save</button>
+  </div>
+</div>
+{{end}}
+
+{{define "edit-preview"}}
+{{if .Data.Error}}<p class="alert" role="alert">{{.Data.Error}}</p>
+{{else}}
+{{with .Data.Note}}<p>{{.}}</p>{{end}}
+{{if not .Data.Moves}}<p>Nothing changes.</p>{{else}}
+<div class="renames">
+  <ul>{{range .Data.Moves}}<li><span class="move"><span class="path old">{{.From}}</span><span class="path new">{{.To}}</span></span></li>{{end}}</ul>
+  <p class="path">in {{.Data.Folder}}</p>
+</div>
+{{end}}
+{{with .Data.Kept}}<p>These stay where they are, as the other folder has its own:</p><ul class="entries">{{range .}}<li class="path">{{.}}</li>{{end}}</ul>{{end}}
+{{end}}
+{{end}}

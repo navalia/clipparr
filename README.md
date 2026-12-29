@@ -32,6 +32,7 @@ Requirements are in [SPEC.md](SPEC.md).
 - Music videos and concerts, as posters or a table
 - In-browser playback (no transcoding) and media info
 - Bulk rename with preview
+- Edit a video's artist and title, or rename and merge artists
 - Delete files or artists, with an optional recycling bin
 
 **Activity**

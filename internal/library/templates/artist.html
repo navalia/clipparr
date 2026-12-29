@@ -2,6 +2,7 @@
 <a class="tool" href="{{.Base}}library/{{.Data.Section.Slug}}">{{template "icon" "back"}}<span>{{.Data.Section.Title}}</span></a>
 <a class="tool" href="{{.Base}}add/discover?q={{.Data.Name}}&kind={{.Data.Section.Kind}}">{{template "icon" "search"}}<span>Discover</span></a>
 <span class="spacer"></span>
+<button type="button" class="tool" hx-get="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/edit" hx-target="#dialog-host">{{template "icon" "rename"}}<span>Rename artist</span></button>
 <button type="button" class="tool danger" hx-get="{{.Base}}library/{{.Data.Section.Slug}}/artist/{{segment .Data.Name}}/delete" hx-target="#dialog-host">{{template "icon" "delete"}}<span>Delete artist</span></button>
 {{end}}
 
@@ -24,6 +25,8 @@
                   hx-get="{{$.Base}}library/{{$.Data.Section.Slug}}/play?path={{urlquery .Path}}" hx-target="#dialog-host">{{template "icon" "play"}}</button>
         <button type="button" class="button icon-button" title="Media info" aria-label="Media info of {{.Title}}"
                   hx-get="{{$.Base}}library/{{$.Data.Section.Slug}}/info?path={{urlquery .Path}}" hx-target="#dialog-host">{{template "icon" "info"}}</button>
+        <button type="button" class="button icon-button" title="Edit" aria-label="Edit {{.Title}}"
+                hx-get="{{$.Base}}library/{{$.Data.Section.Slug}}/edit?path={{urlquery .Path}}" hx-target="#dialog-host">{{template "icon" "rename"}}</button>
         <button type="button" class="button icon-button danger" title="Delete file" aria-label="Delete {{.Title}}"
                 hx-get="{{$.Base}}library/{{$.Data.Section.Slug}}/delete?path={{urlquery .Path}}" hx-target="#dialog-host">{{template "icon" "delete"}}</button></td>
     </tr>

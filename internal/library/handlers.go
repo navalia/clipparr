@@ -85,6 +85,26 @@ type renameGroup struct {
 	Renames []Rename
 }
 
+// editDialog is the form changing the artist and title of one video.
+type editDialog struct {
+	Section section
+	Path    string
+	Artist  string
+	Title   string
+	Error   string
+}
+
+// editPreview is what saving an edit would move, or why it cannot.
+type editPreview struct {
+	Moves []Move
+	// Folder is the library folder the new paths are in.
+	Folder string
+	// Note tells what else saving does.
+	Note  string
+	Kept  []string
+	Error string
+}
+
 type renameResult struct {
 	Section  section
 	Done     int
@@ -135,6 +155,7 @@ func (l *Library) Register(mux *http.ServeMux, shell *web.Shell) error {
 		l.registerDialogs(mux, shell, files, current)
 		l.registerPlay(mux, files, current)
 		l.registerRename(mux, shell, artists, current)
+		l.registerEdit(mux, shell, files, current)
 		mux.HandleFunc("GET "+base+"/poster/{artist}", func(w http.ResponseWriter, r *http.Request) {
 			l.servePoster(w, r, current.Kind)
 		})
